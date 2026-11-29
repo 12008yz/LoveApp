@@ -26,6 +26,7 @@ export const MORE_NAV = [
   { href: "/constellation", label: "Созвездие" },
   { href: "/games", label: "Игры" },
   { href: "/wishlist", label: "Желания" },
+  { href: "/purchases", label: "Покупки" },
   { href: "/care", label: "Забота" },
   { href: "/mood", label: "Настроение" },
   { href: "/settings", label: "Настройки" },

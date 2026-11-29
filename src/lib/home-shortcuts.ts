@@ -1,17 +1,34 @@
+import { MORE_NAV, PRIMARY_NAV } from "@/lib/constants";
+
 export type HomeShortcut = {
   href: string;
   label: string;
   emoji: string;
 };
 
+const HOME_SHORTCUT_EMOJI: Record<string, string> = {
+  "/chat": "💬",
+  "/diary": "📔",
+  "/album": "🖼️",
+  "/pings": "💗",
+  "/calendar": "📅",
+  "/letters": "💌",
+  "/map": "📍",
+  "/constellation": "✨",
+  "/games": "🎮",
+  "/wishlist": "🎁",
+  "/purchases": "🛒",
+  "/care": "🫶",
+  "/mood": "🌈",
+  "/settings": "⚙️",
+};
+
+/** All app sections from bottom nav + «Ещё», except «Дом». */
 export const HOME_SHORTCUTS: HomeShortcut[] = [
-  { href: "/chat", label: "Чат", emoji: "💬" },
-  { href: "/diary", label: "Дневник", emoji: "📔" },
-  { href: "/album", label: "Альбом", emoji: "🖼️" },
-  { href: "/letters", label: "Письма", emoji: "💌" },
-  { href: "/pings", label: "Сигналы", emoji: "💗" },
-  { href: "/calendar", label: "Календарь", emoji: "📅" },
-  { href: "/map", label: "Свидания", emoji: "📍" },
-  { href: "/constellation", label: "Созвездие", emoji: "✨" },
-  { href: "/games", label: "Игры", emoji: "🎮" },
-];
+  ...PRIMARY_NAV.filter((item) => item.href !== "/home"),
+  ...MORE_NAV,
+].map(({ href, label }) => ({
+  href,
+  label,
+  emoji: HOME_SHORTCUT_EMOJI[href] ?? "✨",
+}));

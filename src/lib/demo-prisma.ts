@@ -498,6 +498,7 @@ export function createDemoPrisma() {
     "place",
     "timelineEvent",
     "wishlistItem",
+    "purchaseItem",
     "moodPing",
     "careItem",
     "moodCheckIn",

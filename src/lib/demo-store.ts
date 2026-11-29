@@ -24,6 +24,7 @@ type Store = {
   place: DemoRow[];
   timelineEvent: DemoRow[];
   wishlistItem: DemoRow[];
+  purchaseItem: DemoRow[];
   moodPing: DemoRow[];
   careItem: DemoRow[];
   moodCheckIn: DemoRow[];
@@ -214,6 +215,17 @@ function seed(): Store {
     },
   ];
 
+  const purchaseItem = [
+    {
+      id: "demo-purchase-1",
+      coupleId: DEMO_COUPLE_ID,
+      authorId: DEMO_PARTNER.id,
+      title: "Фрукты",
+      bought: false,
+      createdAt: yesterday,
+    },
+  ];
+
   const careItem = [
     {
       id: "demo-care-1",
@@ -291,6 +303,7 @@ function seed(): Store {
     place,
     timelineEvent,
     wishlistItem,
+    purchaseItem,
     moodPing,
     careItem,
     moodCheckIn,
@@ -309,6 +322,7 @@ export function getDemoStore(): Store {
   if (!store.messageAttachment) store.messageAttachment = [];
   if (!store.messageReaction) store.messageReaction = [];
   if (!store.flameCheckIn) store.flameCheckIn = [];
+  if (!store.purchaseItem) store.purchaseItem = [];
   return store;
 }
 

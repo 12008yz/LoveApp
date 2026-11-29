@@ -33,6 +33,7 @@ model User {
   mediaComments      MediaComment[]
   timelineEvents     TimelineEvent[]
   wishlistItems      WishlistItem[]
+  purchaseItems      PurchaseItem[]
   moodPings          MoodPing[]
   careItems          CareItem[]
   moodCheckIns       MoodCheckIn[]
@@ -73,6 +74,7 @@ model Couple {
   places         Place[]
   timelineEvents TimelineEvent[]
   wishlistItems  WishlistItem[]
+  purchaseItems  PurchaseItem[]
   moodPings      MoodPing[]
   careItems      CareItem[]
   moodCheckIns   MoodCheckIn[]
@@ -284,6 +286,20 @@ model WishlistItem {
   forPartner  Boolean  @default(true)
   fulfilled   Boolean  @default(false)
   createdAt   DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, createdAt])
+}
+
+model PurchaseItem {
+  id        String   @id @default(cuid())
+  coupleId  String
+  authorId  String
+  title     String
+  bought    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
   author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
