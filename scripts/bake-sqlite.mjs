@@ -1,10 +1,20 @@
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, statSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync, copyFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 if (process.env.DEMO_MODE === "1" || process.env.DEMO_MODE === "true") {
   console.log("bake-sqlite: DEMO_MODE — skip database");
   process.exit(0);
+}
+
+const root = process.cwd();
+const schemaPath = path.join(root, "prisma", "schema.prisma");
+if (existsSync(schemaPath)) {
+  const schema = readFileSync(schemaPath, "utf8");
+  if (/provider\s*=\s*"postgresql"/.test(schema)) {
+    console.log("bake-sqlite: schema provider postgresql — skip sqlite bake");
+    process.exit(0);
+  }
 }
 
 const dbUrl = process.env.DATABASE_URL || "";
@@ -18,7 +28,6 @@ if (
   process.exit(0);
 }
 
-const root = process.cwd();
 const dbPath = path.join(root, "prisma", "data.db");
 const url = `file:${dbPath.replace(/\\/g, "/")}`;
 

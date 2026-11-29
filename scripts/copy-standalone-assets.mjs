@@ -1,7 +1,11 @@
-import { chmodSync, cpSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
+const schemaPath = path.join(root, "prisma", "schema.prisma");
+const schemaPostgres =
+  existsSync(schemaPath) &&
+  /provider\s*=\s*"postgresql"/.test(readFileSync(schemaPath, "utf8"));
 const standalone = path.join(root, ".next", "standalone");
 if (!existsSync(standalone)) {
   console.log("copy-standalone-assets: no .next/standalone, skip");
@@ -21,6 +25,7 @@ const demoMode =
   process.env.DEMO_MODE === "1" || process.env.DEMO_MODE === "true";
 const dbUrl = process.env.DATABASE_URL || "";
 const skipSqlite =
+  schemaPostgres ||
   demoMode ||
   process.env.SKIP_SQLITE_BAKE === "1" ||
   process.env.SKIP_SQLITE_BAKE === "true" ||
