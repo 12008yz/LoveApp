@@ -339,6 +339,36 @@ select {
   grid-template-rows: 1fr;
 }
 
+.app-shell--home {
+  grid-template-rows: auto 1fr;
+}
+
+.app-shell--home .app-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-top: 0.85rem;
+}
+
+.app-shell--home .app-topbar--home {
+  border-bottom: none;
+  padding: max(1.15rem, calc(0.75rem + env(safe-area-inset-top, 0px))) 1rem 1.35rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper) 98%, black) 0%,
+    color-mix(in srgb, var(--paper) 72%, transparent) 55%,
+    transparent 100%
+  );
+  backdrop-filter: blur(6px);
+}
+
+.app-shell--home .app-topbar--home .brand-mark {
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
 .app-topbar {
   position: sticky;
   top: 0;
@@ -2580,7 +2610,328 @@ select {
   }
 }
 
-/* —— Cozy home room —— */
+/* —— Home page (hub) —— */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1rem;
+  min-height: calc(
+    100dvh - var(--topbar-h) - var(--bottom-nav-h) - var(--safe-bottom) - 2.5rem
+  );
+}
+
+.home-scene {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: clamp(9rem, 24vh, 15rem);
+  margin-top: 0.25rem;
+  user-select: none;
+  overflow: hidden;
+}
+
+.home-scene__glow {
+  position: absolute;
+  width: min(88%, 17rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--rose-soft) 42%, transparent) 0%,
+    transparent 68%
+  );
+  animation: home-glow-pulse 5.5s ease-in-out infinite;
+}
+
+.home-scene__bubble {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.home-scene__bubble:disabled {
+  cursor: default;
+}
+
+.home-scene__drift {
+  display: block;
+  width: 100%;
+  will-change: transform;
+}
+
+.home-scene__drift > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.home-scene__bubble--sm {
+  width: clamp(2.75rem, 11vw, 3.5rem);
+}
+
+.home-scene__bubble--lg {
+  z-index: 1;
+  width: clamp(5.5rem, 22vw, 7.5rem);
+  filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--rose-deep) 18%, transparent));
+}
+
+.home-scene__bubble--center {
+  transform: translate(-50%, -50%);
+}
+
+.home-scene__bubble--sm .home-scene__drift > img {
+  opacity: 0.92;
+}
+
+.home-scene__drift--drift-a {
+  animation: home-spark-drift-a 7s ease-in-out infinite alternate;
+}
+
+.home-scene__drift--drift-b {
+  animation: home-spark-drift-b 6.2s ease-in-out infinite alternate-reverse;
+}
+
+.home-scene__drift--drift-c {
+  animation: home-spark-drift-c 8s ease-in-out infinite alternate;
+}
+
+.home-scene__drift--drift-d {
+  animation: home-house-float 4.2s ease-in-out infinite alternate;
+}
+
+.home-scene__bubble.is-shifting .home-scene__drift > img {
+  animation: home-sticker-swap 0.55s ease both;
+}
+
+@keyframes home-sticker-swap {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  45% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Freeze drift at tap — pop animates only the sticker image (scale), not position. */
+.home-scene__bubble.is-popping .home-scene__drift,
+.home-scene__bubble.is-hidden .home-scene__drift,
+.home-scene__bubble.is-respawn .home-scene__drift {
+  animation-play-state: paused;
+}
+
+.home-scene__bubble.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.home-scene__bubble.is-popping .home-scene__drift > img {
+  animation: home-bubble-pop 0.48s cubic-bezier(0.22, 1, 0.28, 1) forwards;
+}
+
+.home-scene__bubble.is-respawn .home-scene__drift > img {
+  animation: home-bubble-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.home-scene__burst {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.home-scene__shard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rose) 85%, var(--lamp));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rose) 40%, transparent);
+  animation: home-shard-fly 0.52s ease-out forwards;
+  transform: rotate(calc(var(--shard-i) * 45deg)) translateY(0);
+}
+
+@keyframes home-bubble-pop {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.12);
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+    filter: blur(3px) brightness(1.3);
+  }
+}
+
+@keyframes home-bubble-in {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes home-shard-fly {
+  to {
+    transform: rotate(calc(var(--shard-i) * 45deg)) translateY(-2.25rem) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes home-house-float {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes home-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes home-spark-drift-a {
+  from {
+    transform: translate(0, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate(10px, -14px) rotate(6deg);
+  }
+}
+
+@keyframes home-spark-drift-b {
+  from {
+    transform: translate(0, 0) rotate(3deg);
+  }
+  to {
+    transform: translate(-12px, 10px) rotate(-8deg);
+  }
+}
+
+@keyframes home-spark-drift-c {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(14px, -8px) scale(1.08);
+  }
+}
+
+.home-notice {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--panel-bg) 88%, var(--paper));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+}
+
+.home-notice strong {
+  font-size: 0.92rem;
+}
+
+.home-notice p {
+  font-size: 0.86rem;
+}
+
+.home-hub__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 4.75rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: color-mix(in srgb, var(--panel-bg) 92%, var(--paper));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--elevate) 70%, transparent);
+  text-align: center;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-tile:active {
+  transform: scale(0.97);
+}
+
+.home-tile__emoji {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.home-tile__label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-tile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--rose) 35%, var(--line));
+    box-shadow: var(--shadow-soft);
+  }
+
+  .home-tile:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--rose) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* —— Cozy home room (legacy) —— */
 .home-hero--compact {
   margin-bottom: 0.75rem;
 }
@@ -4264,6 +4615,11 @@ select {
   .auth-shell > *,
   .onboard-shell > *,
   .home-room__hotspot,
+  .home-tile,
+  .home-scene__glow,
+  .home-scene__drift,
+  .home-scene__drift > img,
+  .home-scene__shard,
   .app-main > * {
     animation: none !important;
     transition: none !important;

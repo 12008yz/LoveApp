@@ -85,14 +85,11 @@ export function AppShell({
   const showTopbar = pathname === "/home";
 
   return (
-    <div className={showTopbar ? "app-shell" : "app-shell app-shell--no-topbar"}>
+    <div className={showTopbar ? "app-shell app-shell--home" : "app-shell app-shell--no-topbar"}>
       <AppRoutePrefetch />
       {showTopbar ? (
-        <header className="app-topbar">
-          <div>
-            <p className="brand-mark">{coupleLabel}</p>
-            <p className="couple-label">Ваш домик</p>
-          </div>
+        <header className="app-topbar app-topbar--home">
+          <p className="brand-mark">{coupleLabel}</p>
         </header>
       ) : null}
 

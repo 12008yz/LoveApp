@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { enableWebPush, pushSupported } from "@/lib/push-client";
 
-export function PushPrompt() {
+export function PushPrompt({ variant }: { variant?: "home" }) {
   const [status, setStatus] = useState<"loading" | "idle" | "on" | "denied" | "unsupported" | "error">(
     "loading",
   );
@@ -49,12 +49,19 @@ export function PushPrompt() {
   if (status === "loading" || status === "on" || status === "unsupported") return null;
 
   return (
-    <div className="soft-panel" style={{ marginBottom: "1rem" }}>
+    <div
+      className={variant === "home" ? "home-notice" : "soft-panel"}
+      style={variant === "home" ? undefined : { marginBottom: "1rem" }}
+    >
       <strong>Уведомления</strong>
       <p className="muted" style={{ margin: "0.35rem 0 0.75rem" }}>
         {status === "denied"
-          ? "Браузер заблокировал уведомления. Управление — в Настройках."
-          : "Включите пуши — или откройте Настройки → Уведомления (там же тест)."}
+          ? variant === "home"
+            ? "Заблокированы — открой Настройки."
+            : "Браузер заблокировал уведомления. Управление — в Настройках."
+          : variant === "home"
+            ? "Чтобы не пропускать сообщения."
+            : "Включите пуши — или откройте Настройки → Уведомления (там же тест)."}
       </p>
       {error ? (
         <p className="muted" style={{ margin: "0 0 0.75rem", color: "#b4234a" }}>
