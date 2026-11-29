@@ -36,6 +36,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/stickers/home-tiles/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, must-revalidate",
+          },
+        ],
+      },
     ];
   },
   // Keep SQLite + static Prisma engine next to the standalone server on Layero

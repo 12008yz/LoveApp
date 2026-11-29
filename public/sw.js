@@ -1,4 +1,4 @@
-const CACHE = "loveapp-v6";
+const CACHE = "loveapp-v7";
 const ASSETS = [
   "/manifest.webmanifest",
   "/icons/icon-192.png",

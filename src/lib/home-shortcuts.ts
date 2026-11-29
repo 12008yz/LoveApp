@@ -6,22 +6,29 @@ export type HomeShortcut = {
   icon: string;
 };
 
+/** Bump when home-tile SVGs change (cache bust on CDN / browser). */
+export const HOME_TILE_ICON_VERSION = "3";
+
 const HOME_TILE_ICON: Record<string, string> = {
-  "/chat": "/stickers/home-tiles/chat.svg",
-  "/diary": "/stickers/home-tiles/diary.svg",
-  "/album": "/stickers/home-tiles/album.svg",
-  "/pings": "/stickers/home-tiles/pings.svg",
-  "/calendar": "/stickers/home-tiles/calendar.svg",
-  "/letters": "/stickers/home-tiles/letters.svg",
-  "/map": "/stickers/home-tiles/map.svg",
-  "/constellation": "/stickers/home-tiles/constellation.svg",
-  "/games": "/stickers/home-tiles/games.svg",
-  "/wishlist": "/stickers/home-tiles/wishlist.svg",
-  "/purchases": "/stickers/home-tiles/purchases.svg",
-  "/care": "/stickers/home-tiles/care.svg",
-  "/mood": "/stickers/home-tiles/mood.svg",
-  "/settings": "/stickers/home-tiles/settings.svg",
+  "/chat": "chat.svg",
+  "/diary": "diary.svg",
+  "/album": "album.svg",
+  "/pings": "pings.svg",
+  "/calendar": "calendar.svg",
+  "/letters": "letters.svg",
+  "/map": "map.svg",
+  "/constellation": "constellation.svg",
+  "/games": "games.svg",
+  "/wishlist": "wishlist.svg",
+  "/purchases": "purchases.svg",
+  "/care": "care.svg",
+  "/mood": "mood.svg",
+  "/settings": "settings.svg",
 };
+
+function homeTileIcon(file: string): string {
+  return `/stickers/home-tiles/${file}?v=${HOME_TILE_ICON_VERSION}`;
+}
 
 /** All app sections from bottom nav + «Ещё», except «Дом». */
 export const HOME_SHORTCUTS: HomeShortcut[] = [
@@ -30,5 +37,5 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
 ].map(({ href, label }) => ({
   href,
   label,
-  icon: HOME_TILE_ICON[href] ?? "/stickers/home-tiles/constellation.svg",
+  icon: homeTileIcon(HOME_TILE_ICON[href] ?? "constellation.svg"),
 }));
