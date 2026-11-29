@@ -330,7 +330,7 @@ select {
   min-height: 100dvh;
   display: grid;
   grid-template-rows: var(--topbar-h) 1fr;
-  padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom));
+  padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--bottom-nav-gap));
   overflow-x: clip;
   overscroll-behavior-x: none;
 }
@@ -339,28 +339,44 @@ select {
   grid-template-rows: 1fr;
 }
 
+.app-shell > .app-main {
+  min-height: 0;
+}
+
 .app-shell--no-bottom-nav {
-  padding-bottom: var(--safe-bottom);
+  padding-bottom: 0;
+  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  grid-template-rows: 1fr;
 }
 
 .app-shell--no-bottom-nav .app-main {
   flex: 1;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 0;
+  overflow: hidden;
 }
 
 .app-shell--no-bottom-nav .chat-page {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
-  height: auto;
-  max-height: none;
+  height: 100%;
+  max-height: 100%;
+  width: 100%;
   margin: 0;
 }
 
+.app-shell--no-bottom-nav .chat-header {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+
 .app-shell--no-bottom-nav .chat-composer {
-  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.55rem 0.6rem calc(0.8rem + env(safe-area-inset-bottom, 0px));
 }
 
 .app-shell--home {
@@ -376,7 +392,7 @@ select {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 0.55rem 1rem 0.35rem;
+  padding: 0.55rem 1rem 1.1rem;
 }
 
 .app-shell--home .app-topbar--home {
@@ -425,7 +441,7 @@ select {
 }
 
 .app-main {
-  padding: 1rem 1rem 1.25rem;
+  padding: 1rem 1rem 1.5rem;
   width: min(720px, 100%);
   margin: 0 auto;
 }
@@ -691,8 +707,13 @@ select {
   flex-direction: column;
   margin: -1rem -1rem -1.25rem;
   min-width: 0;
-  height: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom));
-  max-height: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom));
+  min-height: 0;
+  height: calc(
+    100dvh - var(--bottom-nav-h) - var(--safe-bottom) - var(--bottom-nav-gap)
+  );
+  max-height: calc(
+    100dvh - var(--bottom-nav-h) - var(--safe-bottom) - var(--bottom-nav-gap)
+  );
   background-color: var(--paper);
   background-image:
     linear-gradient(
@@ -2251,8 +2272,8 @@ select {
   flex-shrink: 0;
   display: flex;
   align-items: flex-end;
-  gap: 0.35rem;
-  padding: 0.35rem 0.5rem 0.45rem;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem 0.5rem;
   background: var(--composer-bar);
   border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
   backdrop-filter: blur(14px);
@@ -2260,8 +2281,8 @@ select {
 }
 
 .chat-composer__attach {
-  width: 2.45rem;
-  height: 2.45rem;
+  width: 2.65rem;
+  height: 2.65rem;
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;
@@ -2289,8 +2310,8 @@ select {
   display: flex;
   align-items: flex-end;
   gap: 0.15rem;
-  min-height: 2.5rem;
-  padding: 0.2rem 0.35rem 0.2rem 0.25rem;
+  min-height: 2.85rem;
+  padding: 0.28rem 0.4rem 0.28rem 0.3rem;
   border-radius: 1.35rem;
   background: var(--composer-field);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
@@ -2319,11 +2340,11 @@ select {
 .chat-composer__input {
   flex: 1;
   min-width: 0;
-  min-height: 2.15rem;
+  min-height: 2.35rem;
   max-height: 7rem;
   border: none;
   border-radius: 0;
-  padding: 0.5rem 0.45rem 0.5rem 0.15rem;
+  padding: 0.55rem 0.5rem 0.55rem 0.2rem;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -2341,8 +2362,8 @@ select {
 }
 
 .chat-icon-btn {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.65rem;
+  height: 2.65rem;
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;

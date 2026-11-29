@@ -76,6 +76,7 @@
   /* Mobile shell */
   --topbar-h: 3.5rem;
   --bottom-nav-h: 4.25rem;
+  --bottom-nav-gap: 0.7rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --bp-md: 768px;
 }
