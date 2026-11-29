@@ -2960,9 +2960,14 @@ select {
   transform: scale(0.97);
 }
 
-.home-tile__emoji {
-  font-size: clamp(0.95rem, 2.6vw, 1.15rem);
-  line-height: 1;
+.home-tile__icon {
+  display: block;
+  width: clamp(2rem, 10vw, 2.65rem);
+  height: clamp(2rem, 10vw, 2.65rem);
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--rose-deep) 8%, transparent));
+  pointer-events: none;
 }
 
 .home-tile__label {

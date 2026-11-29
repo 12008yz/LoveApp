@@ -8,9 +8,15 @@ export function HomeHub() {
         {HOME_SHORTCUTS.map((item) => (
           <li key={item.href}>
             <Link href={item.href} prefetch scroll={false} className="home-tile">
-              <span className="home-tile__emoji" aria-hidden>
-                {item.emoji}
-              </span>
+              <img
+                className="home-tile__icon"
+                src={item.icon}
+                alt=""
+                width={48}
+                height={48}
+                decoding="async"
+                draggable={false}
+              />
               <span className="home-tile__label">{item.label}</span>
             </Link>
           </li>
