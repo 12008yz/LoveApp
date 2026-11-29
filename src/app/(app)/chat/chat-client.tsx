@@ -1376,45 +1376,52 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   const menuMessage =
     menuMessageLive ?? (menuPresence.mounted ? menuMessageShown : null);
   const mediaShown = mediaViewer ?? (mediaPresence.mounted ? mediaViewerShown : null);
+  const composerHasText = Boolean(text.trim() || pendingMedia.length);
 
   return (
     <div className={stickersPresence.mounted ? "chat-page is-stickers-open" : "chat-page"}>
       {partnerView ? (
         <header className="chat-header">
-          <Link href="/home" className="chat-header__round" aria-label="Назад" scroll={false}>
-            <BackIcon />
-          </Link>
-          <button
-            type="button"
-            className="chat-header__pill"
-            onClick={() => openMiniProfile(partnerView.id)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setSearchOpen((v) => !v);
-              setStickersOpen(false);
-            }}
-          >
-            <strong>{partnerView.displayName}</strong>
-            <span className="chat-header__status">{subtitle}</span>
-          </button>
-          <button
-            type="button"
-            className={searchOpen ? "chat-header__round is-active" : "chat-header__round"}
-            aria-label="Поиск"
-            onClick={() => {
-              setSearchOpen((v) => !v);
-              setStickersOpen(false);
-              if (profileOpen) closeProfile();
-            }}
-          >
-            <SearchIcon />
-          </button>
-          <UserAvatar
-            name={partnerView.displayName}
-            src={partnerView.avatarPath}
-            size="md"
-            onClick={() => openMiniProfile(partnerView.id)}
-          />
+          <div className="chat-header__side chat-header__side--start">
+            <Link href="/home" className="chat-header__round" aria-label="Назад" scroll={false}>
+              <BackIcon />
+            </Link>
+          </div>
+          <div className="chat-header__center">
+            <button
+              type="button"
+              className="chat-header__pill"
+              onClick={() => openMiniProfile(partnerView.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setSearchOpen((v) => !v);
+                setStickersOpen(false);
+              }}
+            >
+              <strong>{partnerView.displayName}</strong>
+              <span className="chat-header__status">{subtitle}</span>
+            </button>
+          </div>
+          <div className="chat-header__side chat-header__side--end">
+            <button
+              type="button"
+              className={searchOpen ? "chat-header__round is-active" : "chat-header__round"}
+              aria-label="Поиск"
+              onClick={() => {
+                setSearchOpen((v) => !v);
+                setStickersOpen(false);
+                if (profileOpen) closeProfile();
+              }}
+            >
+              <SearchIcon />
+            </button>
+            <UserAvatar
+              name={partnerView.displayName}
+              src={partnerView.avatarPath}
+              size="md"
+              onClick={() => openMiniProfile(partnerView.id)}
+            />
+          </div>
         </header>
       ) : null}
 
@@ -2048,7 +2055,15 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
           </button>
         ) : null}
 
-        <form className="chat-composer" onSubmit={send}>
+        <form
+          className={[
+            "chat-composer",
+            composerHasText ? "chat-composer--has-text" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          onSubmit={send}
+        >
           <button
             type="button"
             className="chat-composer__attach"

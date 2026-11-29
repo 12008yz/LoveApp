@@ -31,10 +31,10 @@
   --btn-secondary-bg: rgba(36, 32, 34, 0.88);
   --body-glow-a: color-mix(in srgb, var(--rose-deep) 22%, transparent);
   --body-glow-b: color-mix(in srgb, var(--wood) 14%, transparent);
-  --bubble-mine: #3d2a30;
-  --bubble-theirs: #2c2729;
-  --composer-bar: rgba(22, 18, 20, 0.94);
-  --composer-field: #242022;
+  --bubble-mine: rgba(34, 34, 36, 0.94);
+  --bubble-theirs: rgba(61, 43, 51, 0.96);
+  --composer-bar: rgba(8, 6, 7, 0.42);
+  --composer-field: rgba(0, 0, 0, 0.46);
   --on-accent: #fff5f0;
   --elevate: #363032;
   --letter-ink: #2a1819;
