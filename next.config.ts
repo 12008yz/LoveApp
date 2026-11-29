@@ -4,9 +4,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Keep recently visited app tabs warm so bottom-nav switches feel instant
   experimental: {
+    agentUpgrade: "security",
+    optimizePackageImports: ["date-fns"],
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 60,
+      static: 300,
     },
     // Chat media: up to 10 × 25MB videos via multipart route handlers
     proxyClientMaxBodySize: "50mb",

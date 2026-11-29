@@ -374,7 +374,7 @@ select {
 
 /* Content only — never animate fixed bottom-nav / topbar */
 .app-main > * {
-  animation: page-enter 220ms var(--ease) both;
+  animation: page-enter 180ms var(--ease) both;
 }
 
 @keyframes page-enter {
@@ -511,9 +511,65 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-main > * {
+    animation: none;
+  }
+
   .more-sheet__backdrop,
   .more-sheet__panel {
     transition: none;
+  }
+}
+
+.route-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 12rem;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.route-loading--chat {
+  min-height: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom) - 1rem);
+}
+
+.route-loading--diary {
+  min-height: 50dvh;
+}
+
+.route-loading__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--rose);
+  opacity: 0.65;
+  animation: route-loading-pulse 0.9s ease-in-out infinite;
+}
+
+.route-loading__text {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+@keyframes route-loading-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading__dot {
+    animation: none;
+    opacity: 0.85;
   }
 }
 
@@ -3786,6 +3842,8 @@ select {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28rem;
 }
 
 .album-post__head {
@@ -3833,8 +3891,6 @@ select {
   object-position: center;
   pointer-events: none;
   background: transparent;
-  content-visibility: auto;
-  contain-intrinsic-size: 400px 500px;
 }
 
 .album-post__body {

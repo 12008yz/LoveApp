@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MORE_NAV, PRIMARY_NAV } from "@/lib/constants";
+import { AppRoutePrefetch } from "@/components/app-route-prefetch";
 import { NavIcon } from "@/components/nav-icons";
 import { usePresence } from "@/hooks/use-presence";
 
@@ -29,9 +30,10 @@ export function AppShell({
 
   useEffect(() => {
     let cancelled = false;
+
     async function loadUnread() {
       try {
-        const res = await fetch("/api/letters");
+        const res = await fetch("/api/letters", { cache: "no-store" });
         if (!res.ok) return;
         const json = await res.json();
         if (!cancelled) setLetterUnread(Number(json.unreadCount) || 0);
@@ -39,11 +41,37 @@ export function AppShell({
         /* ignore */
       }
     }
+
     void loadUnread();
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void loadUnread();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen && !pathname.startsWith("/letters")) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/letters", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const json = await res.json();
+        if (!cancelled) setLetterUnread(Number(json.unreadCount) || 0);
+      } catch {
+        /* ignore */
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [moreOpen, pathname]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -58,6 +86,7 @@ export function AppShell({
 
   return (
     <div className={showTopbar ? "app-shell" : "app-shell app-shell--no-topbar"}>
+      <AppRoutePrefetch />
       {showTopbar ? (
         <header className="app-topbar">
           <div>
@@ -76,6 +105,7 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               scroll={false}
               className={active ? "bottom-nav__item is-active" : "bottom-nav__item"}
             >

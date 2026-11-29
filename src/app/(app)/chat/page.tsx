@@ -1,5 +1,11 @@
+import dynamic from "next/dynamic";
+import { RouteLoading } from "@/components/route-loading";
 import { requireCouple } from "@/lib/session";
-import { ChatClient } from "./chat-client";
+
+const ChatClient = dynamic(
+  () => import("./chat-client").then((mod) => mod.ChatClient),
+  { loading: () => <RouteLoading variant="chat" /> },
+);
 
 export default async function ChatPage() {
   const { membership, couple } = await requireCouple();

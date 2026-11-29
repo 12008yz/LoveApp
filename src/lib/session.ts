@@ -43,13 +43,13 @@ export const getMembership = cache(async (userId: string) => {
   });
 });
 
-export async function requireCouple() {
+export const requireCouple = cache(async () => {
   const user = await requireUser();
   const membership = await getMembership(user.id);
   if (!membership) redirect("/onboarding");
   if (membership.couple.status !== "active") redirect("/waiting");
   return { user, membership, couple: membership.couple };
-}
+});
 
 export async function requireUserApi() {
   const session = await auth();

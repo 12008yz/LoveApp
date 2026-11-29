@@ -1,6 +1,12 @@
+import dynamic from "next/dynamic";
+import { RouteLoading } from "@/components/route-loading";
 import { SectionHeader } from "@/components/section-header";
 import { requireCouple } from "@/lib/session";
-import { DiaryClient } from "./diary-client";
+
+const DiaryClient = dynamic(
+  () => import("./diary-client").then((mod) => mod.DiaryClient),
+  { loading: () => <RouteLoading variant="diary" /> },
+);
 
 export default async function DiaryPage() {
   await requireCouple();
