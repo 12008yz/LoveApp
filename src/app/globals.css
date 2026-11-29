@@ -339,6 +339,30 @@ select {
   grid-template-rows: 1fr;
 }
 
+.app-shell--no-bottom-nav {
+  padding-bottom: var(--safe-bottom);
+}
+
+.app-shell--no-bottom-nav .app-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.app-shell--no-bottom-nav .chat-page {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  margin: 0;
+}
+
+.app-shell--no-bottom-nav .chat-composer {
+  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+}
+
 .app-shell--home {
   grid-template-rows: auto 1fr;
   height: 100dvh;

@@ -83,9 +83,17 @@ export function AppShell({
   }, [moreOpen]);
 
   const showTopbar = pathname === "/home";
+  const onChat = pathname === "/chat" || pathname.startsWith("/chat/");
+  const shellClass = [
+    "app-shell",
+    showTopbar ? "app-shell--home" : "app-shell--no-topbar",
+    onChat ? "app-shell--no-bottom-nav" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div className={showTopbar ? "app-shell app-shell--home" : "app-shell app-shell--no-topbar"}>
+    <div className={shellClass}>
       <AppRoutePrefetch />
       {showTopbar ? (
         <header className="app-topbar app-topbar--home">
@@ -95,34 +103,36 @@ export function AppShell({
 
       <main className="app-main">{children}</main>
 
-      <nav className="bottom-nav" aria-label="Основное меню">
-        {PRIMARY_NAV.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch
-              scroll={false}
-              className={active ? "bottom-nav__item is-active" : "bottom-nav__item"}
-            >
-              <NavIcon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          className={moreActive || moreOpen ? "bottom-nav__item is-active" : "bottom-nav__item"}
-          onClick={() => setMoreOpen(true)}
-          aria-expanded={moreOpen}
-        >
-          <NavIcon name="more" />
-          <span>Ещё</span>
-        </button>
-      </nav>
+      {onChat ? null : (
+        <nav className="bottom-nav" aria-label="Основное меню">
+          {PRIMARY_NAV.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch
+                scroll={false}
+                className={active ? "bottom-nav__item is-active" : "bottom-nav__item"}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            className={moreActive || moreOpen ? "bottom-nav__item is-active" : "bottom-nav__item"}
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
+          >
+            <NavIcon name="more" />
+            <span>Ещё</span>
+          </button>
+        </nav>
+      )}
 
-      {morePresence.mounted ? (
+      {!onChat && morePresence.mounted ? (
         <div
           className={morePresence.visible ? "more-sheet is-open" : "more-sheet"}
           role="dialog"
