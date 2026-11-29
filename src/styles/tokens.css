@@ -31,7 +31,7 @@
   --btn-secondary-bg: rgba(36, 32, 34, 0.88);
   --body-glow-a: color-mix(in srgb, var(--rose-deep) 22%, transparent);
   --body-glow-b: color-mix(in srgb, var(--wood) 14%, transparent);
-  --bubble-mine: rgba(34, 34, 36, 0.94);
+  --bubble-mine: rgba(38, 38, 40, 0.94);
   --bubble-theirs: rgba(61, 43, 51, 0.96);
   --composer-bar: rgba(8, 6, 7, 0.42);
   --composer-field: rgba(0, 0, 0, 0.46);
