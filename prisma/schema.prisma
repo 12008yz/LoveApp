@@ -319,8 +319,20 @@ model AppIdea {
 
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
   author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  images AppIdeaImage[]
 
   @@index([coupleId, createdAt])
+}
+
+model AppIdeaImage {
+  id        String   @id @default(cuid())
+  ideaId    String
+  filePath  String
+  createdAt DateTime @default(now())
+
+  idea AppIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId, createdAt])
 }
 
 model MoodPing {

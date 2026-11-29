@@ -26,6 +26,7 @@ type Store = {
   wishlistItem: DemoRow[];
   purchaseItem: DemoRow[];
   appIdea: DemoRow[];
+  appIdeaImage: DemoRow[];
   moodPing: DemoRow[];
   careItem: DemoRow[];
   moodCheckIn: DemoRow[];
@@ -238,6 +239,15 @@ function seed(): Store {
     },
   ];
 
+  const appIdeaImage = [
+    {
+      id: "demo-idea-img-1",
+      ideaId: "demo-idea-1",
+      filePath: "/stickers/home-tiles/ideas.svg",
+      createdAt: yesterday,
+    },
+  ];
+
   const careItem = [
     {
       id: "demo-care-1",
@@ -317,6 +327,7 @@ function seed(): Store {
     wishlistItem,
     purchaseItem,
     appIdea,
+    appIdeaImage,
     moodPing,
     careItem,
     moodCheckIn,
@@ -337,6 +348,7 @@ export function getDemoStore(): Store {
   if (!store.flameCheckIn) store.flameCheckIn = [];
   if (!store.purchaseItem) store.purchaseItem = [];
   if (!store.appIdea) store.appIdea = [];
+  if (!store.appIdeaImage) store.appIdeaImage = [];
   return store;
 }
 

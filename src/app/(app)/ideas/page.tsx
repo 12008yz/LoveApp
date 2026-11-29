@@ -8,7 +8,7 @@ export default async function IdeasPage() {
     <div>
       <SectionHeader
         title="Идеи"
-        subtitle="Что бы вы хотели в приложении — общий список для пары: добавляйте и удаляйте."
+        subtitle="Идеи для LoveApp — текст и скриншоты/макеты, видите оба."
       />
       <IdeasClient />
     </div>

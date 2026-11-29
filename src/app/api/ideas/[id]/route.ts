@@ -15,6 +15,8 @@ export async function DELETE(
   });
   if (!item) return NextResponse.json({ error: "Не найдено" }, { status: 404 });
 
-  await prisma.appIdea.delete({ where: { id } });
+  // deleteMany keeps demo in-memory store in sync; SQLite cascades anyway.
+  await prisma.appIdeaImage.deleteMany({ where: { ideaId: id } });
+  await prisma.appIdea.delete({ where: { id: item.id } });
   return NextResponse.json({ ok: true });
 }

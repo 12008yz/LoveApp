@@ -208,6 +208,15 @@ function applyInclude(model: string, row: DemoRow, include?: Record<string, unkn
       out.attachments = rows.map((a) => applySelect(a, select));
       continue;
     }
+    if (rel === "images" && model === "appIdea") {
+      const confObj =
+        typeof conf === "object" && conf ? (conf as Record<string, unknown>) : {};
+      let rows = store.appIdeaImage.filter((img) => img.ideaId === row.id);
+      const orderBy = confObj.orderBy as Record<string, "asc" | "desc"> | undefined;
+      rows = sortRows(rows, orderBy);
+      out.images = rows.map((img) => applySelect(img, select));
+      continue;
+    }
     if (rel === "comments" && model === "mediaItem") {
       const confObj =
         typeof conf === "object" && conf ? (conf as Record<string, unknown>) : {};
@@ -417,6 +426,16 @@ function modelDelegate(model: keyof ReturnType<typeof getDemoStore>) {
             } as DemoRow);
           }
         }
+        if (nested.rel === "images" && model === "appIdea") {
+          for (const item of nested.items) {
+            store.appIdeaImage.push({
+              id: newDemoId("ideaimg"),
+              ideaId: row.id,
+              createdAt: new Date(),
+              ...item,
+            } as DemoRow);
+          }
+        }
       }
 
       return presentRow(model, row, args);
@@ -500,6 +519,7 @@ export function createDemoPrisma() {
     "wishlistItem",
     "purchaseItem",
     "appIdea",
+    "appIdeaImage",
     "moodPing",
     "careItem",
     "moodCheckIn",
