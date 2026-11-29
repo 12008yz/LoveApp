@@ -21,6 +21,7 @@ const HOME_TILE_ICON: Record<string, string> = {
   "/games": "games.svg",
   "/wishlist": "wishlist.svg",
   "/purchases": "purchases.svg",
+  "/ideas": "ideas.svg",
   "/care": "care.svg",
   "/mood": "mood.svg",
   "/settings": "settings.svg",

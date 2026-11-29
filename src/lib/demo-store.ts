@@ -25,6 +25,7 @@ type Store = {
   timelineEvent: DemoRow[];
   wishlistItem: DemoRow[];
   purchaseItem: DemoRow[];
+  appIdea: DemoRow[];
   moodPing: DemoRow[];
   careItem: DemoRow[];
   moodCheckIn: DemoRow[];
@@ -226,6 +227,17 @@ function seed(): Store {
     },
   ];
 
+  const appIdea = [
+    {
+      id: "demo-idea-1",
+      coupleId: DEMO_COUPLE_ID,
+      authorId: DEMO_USER.id,
+      title: "Общий список фильмов",
+      body: "С галочкой «посмотрели вдвоём»",
+      createdAt: yesterday,
+    },
+  ];
+
   const careItem = [
     {
       id: "demo-care-1",
@@ -304,6 +316,7 @@ function seed(): Store {
     timelineEvent,
     wishlistItem,
     purchaseItem,
+    appIdea,
     moodPing,
     careItem,
     moodCheckIn,
@@ -323,6 +336,7 @@ export function getDemoStore(): Store {
   if (!store.messageReaction) store.messageReaction = [];
   if (!store.flameCheckIn) store.flameCheckIn = [];
   if (!store.purchaseItem) store.purchaseItem = [];
+  if (!store.appIdea) store.appIdea = [];
   return store;
 }
 

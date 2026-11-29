@@ -14,4 +14,8 @@ describe("home-shortcuts", () => {
   it("includes purchases", () => {
     expect(HOME_SHORTCUTS.some((s) => s.href === "/purchases" && s.label === "Покупки")).toBe(true);
   });
+
+  it("includes ideas", () => {
+    expect(HOME_SHORTCUTS.some((s) => s.href === "/ideas" && s.label === "Идеи")).toBe(true);
+  });
 });

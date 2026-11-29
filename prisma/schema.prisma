@@ -34,6 +34,7 @@ model User {
   timelineEvents     TimelineEvent[]
   wishlistItems      WishlistItem[]
   purchaseItems      PurchaseItem[]
+  appIdeas           AppIdea[]
   moodPings          MoodPing[]
   careItems          CareItem[]
   moodCheckIns       MoodCheckIn[]
@@ -75,6 +76,7 @@ model Couple {
   timelineEvents TimelineEvent[]
   wishlistItems  WishlistItem[]
   purchaseItems  PurchaseItem[]
+  appIdeas       AppIdea[]
   moodPings      MoodPing[]
   careItems      CareItem[]
   moodCheckIns   MoodCheckIn[]
@@ -299,6 +301,20 @@ model PurchaseItem {
   authorId  String
   title     String
   bought    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, createdAt])
+}
+
+model AppIdea {
+  id        String   @id @default(cuid())
+  coupleId  String
+  authorId  String
+  title     String
+  body      String?
   createdAt DateTime @default(now())
 
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
