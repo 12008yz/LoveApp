@@ -69,7 +69,8 @@ echo "==> prisma db push"
 npx prisma db push
 
 echo "==> build:prod"
-npm run build:prod
+# Next 16.4.x may stop the build for a security reminder unless CI is set (patch still applies).
+CI=true npm run build:prod
 
 if [ -f deploy/loveapp.service ]; then
   cp -f deploy/loveapp.service /etc/systemd/system/loveapp.service

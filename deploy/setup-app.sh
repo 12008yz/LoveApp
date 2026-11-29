@@ -18,7 +18,7 @@ fi
 
 npm ci
 npx prisma db push
-npm run build:prod
+CI=true npm run build:prod
 
 cp -f deploy/loveapp.service /etc/systemd/system/loveapp.service
 systemctl daemon-reload
