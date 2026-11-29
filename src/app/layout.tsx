@@ -31,12 +31,12 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "LoveApp",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#b4234a",
+  themeColor: "#1a1517",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

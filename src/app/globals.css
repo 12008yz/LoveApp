@@ -108,7 +108,7 @@ select {
   font-size: clamp(3.5rem, 12vw, 7rem);
   line-height: 0.9;
   letter-spacing: -0.04em;
-  color: var(--rose-deep);
+  color: var(--rose);
   margin: 0 0 1rem;
   animation: rise 0.9s ease both;
 }
@@ -219,13 +219,13 @@ select {
   background-color: transparent;
   background-image:
     url("/art/auth-window.jpg?v=6"),
-    linear-gradient(160deg, #fff8f4 0%, #f7ebe4 55%, #f3e2e6 100%);
+    linear-gradient(160deg, #1a1517 0%, #141012 55%, #120e10 100%);
   background-image:
     image-set(
       url("/art/auth-window.webp?v=6") type("image/webp"),
       url("/art/auth-window.jpg?v=6") type("image/jpeg")
     ),
-    linear-gradient(160deg, #fff8f4 0%, #f7ebe4 55%, #f3e2e6 100%);
+    linear-gradient(160deg, #1a1517 0%, #141012 55%, #120e10 100%);
   background-size: cover, auto;
   background-position: center, 0 0;
   background-repeat: no-repeat, no-repeat;
@@ -235,13 +235,13 @@ select {
   background-color: transparent;
   background-image:
     url("/art/waiting-seat.jpg?v=6"),
-    linear-gradient(160deg, #fff8f4 0%, #f7ebe4 55%, #f3e2e6 100%);
+    linear-gradient(160deg, #1a1517 0%, #141012 55%, #120e10 100%);
   background-image:
     image-set(
       url("/art/waiting-seat.webp?v=6") type("image/webp"),
       url("/art/waiting-seat.jpg?v=6") type("image/jpeg")
     ),
-    linear-gradient(160deg, #fff8f4 0%, #f7ebe4 55%, #f3e2e6 100%);
+    linear-gradient(160deg, #1a1517 0%, #141012 55%, #120e10 100%);
   background-size: cover, auto;
   background-position: center, 0 0;
   background-repeat: no-repeat, no-repeat;
@@ -255,9 +255,9 @@ select {
   z-index: -1;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--paper) 55%, transparent) 0%,
-    color-mix(in srgb, var(--paper) 78%, transparent) 45%,
-    color-mix(in srgb, var(--paper) 92%, transparent) 100%
+    rgba(18, 14, 16, 0.45) 0%,
+    rgba(18, 14, 16, 0.72) 45%,
+    rgba(18, 14, 16, 0.88) 100%
   );
 }
 
@@ -320,7 +320,7 @@ select {
 }
 
 .error-text {
-  color: var(--rose-deep);
+  color: var(--danger);
   font-size: 0.9rem;
   margin: 0 0 0.75rem;
 }
@@ -422,7 +422,7 @@ select {
 }
 
 .bottom-nav__item.is-active {
-  color: var(--rose-deep);
+  color: var(--rose);
   background: var(--rose-mist);
 }
 
@@ -507,7 +507,7 @@ select {
 .more-sheet__link.is-active {
   border-color: transparent;
   background: var(--rose-mist);
-  color: var(--rose-deep);
+  color: var(--rose);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -580,11 +580,15 @@ select {
   height: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom));
   max-height: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom));
   background-color: var(--paper);
-  background-image: url("/art/wallpaper-chat-tile.jpg?v=9");
-  background-image: image-set(
-    url("/art/wallpaper-chat-tile.webp?v=9") type("image/webp"),
-    url("/art/wallpaper-chat-tile.jpg?v=9") type("image/jpeg")
-  );
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--paper) 93%, transparent),
+      color-mix(in srgb, var(--paper) 93%, transparent)
+    ),
+    image-set(
+      url("/art/wallpaper-chat-tile.webp?v=9") type("image/webp"),
+      url("/art/wallpaper-chat-tile.jpg?v=9") type("image/jpeg")
+    );
   background-size: 360px auto;
   background-repeat: repeat;
   background-position: 0 0;
@@ -846,7 +850,7 @@ select {
   margin-top: -0.95rem;
   border-radius: 50%;
   color: var(--rose-deep);
-  background: color-mix(in srgb, var(--rose-soft) 55%, white);
+  background: color-mix(in srgb, var(--rose-soft) 55%, var(--elevate));
   opacity: 0;
   pointer-events: none;
   transform: scale(0.75);
@@ -912,7 +916,7 @@ select {
 }
 
 .chat-bubble--mine .chat-quote {
-  box-shadow: inset 3px 0 0 0 color-mix(in srgb, var(--rose-deep) 75%, white);
+  box-shadow: inset 3px 0 0 0 color-mix(in srgb, var(--rose-deep) 75%, var(--elevate));
   background: color-mix(in srgb, var(--rose-deep) 10%, transparent);
 }
 
@@ -988,7 +992,7 @@ select {
   pointer-events: auto;
   border: none;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 96%, white);
+  background: color-mix(in srgb, var(--surface) 96%, var(--elevate));
   box-shadow:
     0 1px 3px rgba(42, 24, 25, 0.12),
     inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
@@ -1014,7 +1018,7 @@ select {
 }
 
 .chat-reactions__btn.is-me {
-  background: color-mix(in srgb, var(--rose-soft) 70%, white);
+  background: color-mix(in srgb, var(--rose-soft) 70%, var(--elevate));
   box-shadow:
     0 1px 3px rgba(92, 30, 31, 0.12),
     inset 0 0 0 1px color-mix(in srgb, var(--rose) 28%, transparent);
@@ -1140,7 +1144,7 @@ select {
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--rose) 55%, white);
+  border: 2px solid color-mix(in srgb, var(--rose) 55%, var(--elevate));
   opacity: 0;
   animation: chat-react-ring 0.55s var(--ease) both;
 }
@@ -1152,7 +1156,7 @@ select {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--lamp) 80%, white);
+  background: color-mix(in srgb, var(--lamp) 80%, var(--elevate));
   box-shadow: 0 0 6px color-mix(in srgb, var(--lamp) 50%, transparent);
   opacity: 0;
   animation: chat-react-spark 0.7s 0.05s var(--ease) both;
@@ -1310,7 +1314,7 @@ select {
   gap: 0.12rem;
   padding: 0.28rem 0.35rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  background: color-mix(in srgb, var(--surface) 94%, var(--elevate));
   border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   box-shadow: var(--shadow);
   opacity: 0;
@@ -1390,7 +1394,7 @@ select {
   max-width: min(16rem, calc(100vw - 1.25rem));
   padding: 0.3rem;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 96%, white);
+  background: color-mix(in srgb, var(--surface) 96%, var(--elevate));
   border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   box-shadow: var(--shadow);
   overflow: hidden;
@@ -1559,7 +1563,7 @@ select {
   margin: 0 auto;
   padding: 1rem 1.05rem 1.1rem;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  background: color-mix(in srgb, var(--surface) 94%, var(--elevate));
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   box-shadow: var(--shadow);
   pointer-events: auto;
@@ -1978,7 +1982,7 @@ select {
   padding: 0.35rem 0.65rem 0.55rem;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface) 96%, white) 0%,
+    color-mix(in srgb, var(--surface) 96%, var(--elevate)) 0%,
     var(--composer-bar) 100%
   );
   border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
@@ -2042,7 +2046,7 @@ select {
 .chat-stickers__btn {
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--surface) 78%, white);
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   font-size: 1.85rem;
@@ -2630,13 +2634,13 @@ select {
   .home-room__hotspot:hover {
     transform: scale(1.02);
     background: rgba(28, 20, 18, 0.18);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lamp) 75%, white);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lamp) 75%, var(--elevate));
   }
 
   .home-room__hotspot:focus-visible {
     transform: scale(1.02);
     background: rgba(28, 20, 18, 0.18);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lamp) 75%, white);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lamp) 75%, var(--elevate));
   }
 }
 
@@ -2650,7 +2654,7 @@ select {
   letter-spacing: 0.01em;
   padding: 0.28rem 0.55rem;
   border-radius: 999px;
-  color: var(--paper);
+  color: var(--on-accent);
   background: color-mix(in srgb, var(--rose-deep) 82%, black);
   backdrop-filter: blur(6px);
   /* Full label always visible — never clip with … */
@@ -2684,7 +2688,7 @@ select {
 
 .letter-tabs button.is-active {
   background: var(--rose-deep);
-  color: var(--paper);
+  color: var(--on-accent);
   border-color: var(--rose-deep);
 }
 
@@ -2716,7 +2720,7 @@ select {
   text-align: left;
   border: 1px solid color-mix(in srgb, var(--wood) 28%, var(--line));
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--surface) 88%, #f3ebcf);
+  background: color-mix(in srgb, var(--surface) 92%, var(--wood));
   padding: 0.7rem 0.85rem;
   cursor: pointer;
   font: inherit;
@@ -3022,6 +3026,7 @@ select {
   background: linear-gradient(165deg, #f7f1df 0%, #efe6c8 100%);
   border: 1px solid color-mix(in srgb, var(--wood) 28%, var(--line));
   box-shadow: var(--shadow);
+  color: var(--letter-ink);
   opacity: 0;
   transform: translateY(1.25rem) scale(0.98);
   transition:
@@ -3085,12 +3090,34 @@ select {
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 600;
+  color: var(--letter-ink);
 }
 
 .letter-sheet__body {
   white-space: pre-wrap;
   line-height: 1.55;
   margin: 0.75rem 0 1rem;
+  color: var(--letter-ink);
+}
+
+.letter-sheet .field label {
+  color: var(--letter-ink-soft);
+}
+
+.letter-sheet .muted,
+.letter-sheet .meta {
+  color: var(--letter-ink-soft);
+}
+
+.letter-sheet .error-text {
+  color: #9a3038;
+}
+
+.letter-sheet .field input,
+.letter-sheet .field textarea {
+  background: rgba(255, 250, 240, 0.92);
+  color: var(--letter-ink);
+  border-color: color-mix(in srgb, var(--wood) 28%, rgba(42, 24, 25, 0.12));
 }
 
 .letter-sheet__actions {
@@ -3139,7 +3166,7 @@ select {
   background:
     radial-gradient(
       120% 70% at 50% 18%,
-      color-mix(in srgb, var(--rose-soft) 55%, white) 0%,
+      color-mix(in srgb, var(--rose-soft) 55%, var(--elevate)) 0%,
       transparent 58%
     ),
     radial-gradient(
@@ -3149,7 +3176,7 @@ select {
     ),
     linear-gradient(
       165deg,
-      color-mix(in srgb, var(--paper) 88%, white) 0%,
+      color-mix(in srgb, var(--paper) 88%, var(--elevate)) 0%,
       var(--paper) 48%,
       var(--paper-deep) 100%
     );
@@ -3418,7 +3445,7 @@ select {
 }
 
 .diary-leaf:hover {
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  background: color-mix(in srgb, var(--surface) 94%, var(--elevate));
   border-color: color-mix(in srgb, var(--line) 55%, var(--rose-soft));
   box-shadow:
     0 1px 0 color-mix(in srgb, var(--ink) 3%, transparent),
@@ -3498,7 +3525,7 @@ select {
   height: 1.85rem;
   border-radius: 50%;
   color: var(--ink-faint);
-  background: color-mix(in srgb, var(--surface-2) 65%, white);
+  background: color-mix(in srgb, var(--surface-2) 65%, var(--elevate));
   flex: none;
 }
 
@@ -3541,7 +3568,7 @@ select {
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--surface) 96%, white) 0%,
+      color-mix(in srgb, var(--surface) 96%, var(--elevate)) 0%,
       var(--paper) 100%
     );
   box-shadow: var(--shadow);
@@ -3591,7 +3618,7 @@ select {
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 88%, white);
+  background: color-mix(in srgb, var(--surface) 88%, var(--elevate));
   color: var(--ink-soft);
   cursor: pointer;
   box-shadow: var(--shadow-soft);
@@ -3788,9 +3815,9 @@ select {
   background:
     linear-gradient(
       120deg,
-      color-mix(in srgb, var(--paper-deep) 88%, white) 0%,
+      color-mix(in srgb, var(--paper-deep) 88%, var(--elevate)) 0%,
       color-mix(in srgb, var(--line) 35%, var(--paper-deep)) 45%,
-      color-mix(in srgb, var(--paper-deep) 88%, white) 100%
+      color-mix(in srgb, var(--paper-deep) 88%, var(--elevate)) 100%
     );
   background-size: 200% 100%;
   cursor: zoom-in;
@@ -4141,7 +4168,7 @@ select {
   place-items: center;
   font-weight: 700;
   color: var(--rose-deep);
-  background: color-mix(in srgb, var(--rose-soft) 70%, white);
+  background: color-mix(in srgb, var(--rose-soft) 70%, var(--elevate));
 }
 
 .chat-avatar--sm.chat-avatar--fallback {
@@ -4519,7 +4546,7 @@ select {
   align-items: center;
   gap: 0.65rem;
   padding: 0.85rem 1rem 0.75rem;
-  background: color-mix(in srgb, var(--surface) 92%, white);
+  background: color-mix(in srgb, var(--surface) 92%, var(--elevate));
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -4558,7 +4585,7 @@ select {
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 88%, white);
+  background: color-mix(in srgb, var(--surface) 88%, var(--elevate));
   color: var(--ink-soft);
   line-height: 1;
   cursor: pointer;
@@ -4624,7 +4651,7 @@ select {
   height: 1.45rem;
   border-radius: 50%;
   border: 1.5px solid var(--surface);
-  background: color-mix(in srgb, var(--rose-soft) 70%, white);
+  background: color-mix(in srgb, var(--rose-soft) 70%, var(--elevate));
   color: var(--rose-deep);
   font-size: 0.72rem;
   font-weight: 700;
@@ -4635,7 +4662,7 @@ select {
 
 .mini-profile__avatar-hint.is-busy,
 .mini-profile__avatar-hint--view {
-  background: color-mix(in srgb, var(--surface-2) 85%, white);
+  background: color-mix(in srgb, var(--surface-2) 85%, var(--elevate));
   color: var(--ink-soft);
 }
 
@@ -4678,7 +4705,7 @@ select {
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 88%, white);
+  background: color-mix(in srgb, var(--surface) 88%, var(--elevate));
   color: var(--ink-soft);
   line-height: 1;
   cursor: pointer;
@@ -4705,7 +4732,7 @@ select {
 .mini-profile__edit-btn[aria-pressed="true"] {
   color: var(--rose-deep);
   border-color: color-mix(in srgb, var(--rose-deep) 35%, var(--line));
-  background: color-mix(in srgb, var(--rose-soft) 40%, white);
+  background: color-mix(in srgb, var(--rose-soft) 40%, var(--elevate));
 }
 
 .mini-profile__edit-hint {
@@ -4864,7 +4891,7 @@ select {
   width: 2.35rem;
   height: 2.35rem;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--rose-soft) 55%, white);
+  background: color-mix(in srgb, var(--rose-soft) 55%, var(--elevate));
   color: var(--rose-deep);
   font-weight: 700;
   font-size: 0.95rem;
@@ -5037,7 +5064,7 @@ select {
   padding: 0.55rem 0.4rem 0.6rem;
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--surface) 78%, white);
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
   color: var(--ink-faint);
   font-size: 0.78rem;
   font-weight: 600;
@@ -5050,7 +5077,7 @@ select {
 .mini-profile__flame-side.is-on {
   color: color-mix(in srgb, #c44a12 75%, var(--ink));
   border-color: color-mix(in srgb, #ff9a4a 40%, var(--line));
-  background: color-mix(in srgb, #fff0e0 55%, var(--surface));
+  background: color-mix(in srgb, var(--lamp) 18%, var(--surface));
 }
 
 @keyframes flame-breathe {

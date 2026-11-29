@@ -155,7 +155,7 @@
 .ui-badge--rose {
   background: var(--rose-mist);
   border-color: transparent;
-  color: var(--rose-deep);
+  color: var(--rose);
 }
 
 .ui-badge--mint {

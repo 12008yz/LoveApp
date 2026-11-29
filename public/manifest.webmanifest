@@ -4,8 +4,8 @@
   "description": "Общий мир для двоих",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#fff7f2",
-  "theme_color": "#b4234a",
+  "background_color": "#1a1517",
+  "theme_color": "#1a1517",
   "lang": "ru",
   "icons": [
     {
