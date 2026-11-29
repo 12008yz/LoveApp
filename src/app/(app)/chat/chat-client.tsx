@@ -1289,8 +1289,8 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
       const adx = Math.abs(rawDx);
       const ady = Math.abs(rawDy);
       if (adx < 6 && ady < 6) return;
-      // Right-swipe for reply; clear vertical wins so chat scroll stays smooth.
-      if (rawDx > 8 && adx > ady * 1.15) {
+      // Horizontal swipe for reply (either direction); vertical wins so chat scroll stays smooth.
+      if (adx > 8 && adx > ady * 1.15) {
         s.axis = "h";
         cancelPressTimer();
         try {
@@ -1306,8 +1306,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
     }
 
     if (s.axis !== "h") return;
-    // Reply swipe is always to the right (Telegram-style).
-    const dx = Math.max(0, Math.min(SWIPE_REPLY_MAX, rawDx));
+    const dx = Math.max(-SWIPE_REPLY_MAX, Math.min(SWIPE_REPLY_MAX, rawDx));
     s.dx = dx;
     if (e.cancelable) e.preventDefault();
     setSwipeUI({ id: message.id, dx, snapping: false });
@@ -1316,7 +1315,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   function onBubblePointerUp(e: ReactPointerEvent<HTMLDivElement>, message: MessageDto) {
     const s = swipeRef.current;
     const horizontal = Boolean(s && s.id === message.id && s.axis === "h");
-    const triggered = Boolean(horizontal && s && s.dx >= SWIPE_REPLY_THRESHOLD);
+    const triggered = Boolean(horizontal && s && Math.abs(s.dx) >= SWIPE_REPLY_THRESHOLD);
 
     if (s && s.id === message.id) {
       try {
@@ -1537,7 +1536,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
                 className={[
                   "chat-bubble-wrap",
                   m.reactions?.length ? "chat-bubble-wrap--reacted" : "",
-                  swipeUI?.id === m.id && swipeUI.dx > 0 ? "is-swiping" : "",
+                  swipeUI?.id === m.id && swipeUI.dx !== 0 ? "is-swiping" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
@@ -1545,7 +1544,8 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
                 <span
                   className={[
                     "chat-swipe-hint",
-                    swipeUI?.id === m.id && swipeUI.dx >= SWIPE_REPLY_THRESHOLD
+                    swipeUI?.id === m.id && swipeUI.dx < 0 ? "chat-swipe-hint--end" : "",
+                    swipeUI?.id === m.id && Math.abs(swipeUI.dx) >= SWIPE_REPLY_THRESHOLD
                       ? "is-armed"
                       : "",
                   ]
@@ -1554,8 +1554,8 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
                   style={
                     swipeUI?.id === m.id
                       ? {
-                          opacity: Math.min(1, swipeUI.dx / SWIPE_REPLY_THRESHOLD),
-                          transform: `scale(${0.75 + Math.min(1, swipeUI.dx / SWIPE_REPLY_THRESHOLD) * 0.35})`,
+                          opacity: Math.min(1, Math.abs(swipeUI.dx) / SWIPE_REPLY_THRESHOLD),
+                          transform: `scale(${0.75 + Math.min(1, Math.abs(swipeUI.dx) / SWIPE_REPLY_THRESHOLD) * 0.35})`,
                         }
                       : undefined
                   }

@@ -918,6 +918,11 @@ select {
   background: var(--rose-deep);
 }
 
+.chat-swipe-hint--end {
+  right: 0.15rem;
+  left: auto;
+}
+
 /* Clips swipe translateX so it cannot widen chat-log / page scrollports.
    Reactions & burst stay outside this box so they can still overflow. */
 .chat-bubble-swipe {
