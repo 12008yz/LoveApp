@@ -7,7 +7,9 @@ import { usePresence } from "@/hooks/use-presence";
 import { STICKER_ITEMS } from "@/lib/stickers";
 import {
   createPhotoEdit,
+  cropPreset,
   PHOTO_EFFECTS,
+  type PhotoCropPreset,
   type PhotoEditState,
   type PhotoStickerOverlay,
   type PhotoTextOverlay,
@@ -49,6 +51,7 @@ export function AlbumPhotoEditor({
 }: Props) {
   const [edit, setEdit] = useState<PhotoEditState>(() => createPhotoEdit(slot.edit));
   const [sourceUrl] = useState(() => URL.createObjectURL(slot.source));
+  const [imgSize, setImgSize] = useState({ w: 0, h: 0 });
   const [textDraft, setTextDraft] = useState("");
   const [textColor, setTextColor] = useState("#ffffff");
   const [busy, setBusy] = useState(false);
@@ -80,6 +83,12 @@ export function AlbumPhotoEditor({
   }, [sourceUrl]);
 
   useEffect(() => {
+    const img = new Image();
+    img.onload = () => setImgSize({ w: img.naturalWidth, h: img.naturalHeight });
+    img.src = sourceUrl;
+  }, [sourceUrl]);
+
+  useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -89,7 +98,7 @@ export function AlbumPhotoEditor({
 
   useEffect(() => {
     setEdit(createPhotoEdit(slot.edit));
-  }, [slot.id, slot.edit]);
+  }, [slot.id]); // eslint-disable-line react-hooks/exhaustive-deps -- reset only when switching photo
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -100,9 +109,11 @@ export function AlbumPhotoEditor({
   }, []);
 
   function pointerPos(e: ReactPointerEvent) {
-    const el = previewWrapRef.current;
-    if (!el) return { x: 0.5, y: 0.5 };
-    const r = el.getBoundingClientRect();
+    const root = previewWrapRef.current;
+    const cropEl = root?.querySelector(".album-editor__crop-box");
+    if (!cropEl) return { x: 0.5, y: 0.5 };
+    const r = cropEl.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return { x: 0.5, y: 0.5 };
     return {
       x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
       y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
@@ -148,9 +159,10 @@ export function AlbumPhotoEditor({
   function onPreviewPointerMove(e: ReactPointerEvent) {
     const d = dragRef.current;
     if (!d) return;
-    const el = previewWrapRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+    const root = previewWrapRef.current;
+    const cropEl = root?.querySelector(".album-editor__crop-box");
+    if (!cropEl) return;
+    const r = cropEl.getBoundingClientRect();
     const dx = (e.clientX - d.startX) / r.width;
     const dy = (e.clientY - d.startY) / r.height;
 
@@ -227,7 +239,19 @@ export function AlbumPhotoEditor({
     }
   }
 
-  const zoomLabel = `${Math.round(edit.zoom * 100)}%`;
+  const framePresets: { id: PhotoCropPreset; label: string }[] = [
+    { id: "1:1", label: "Квадрат" },
+    { id: "4:5", label: "4:5" },
+    { id: "16:9", label: "16:9" },
+    { id: "full", label: "Всё фото" },
+  ];
+
+  function applyPreset(preset: PhotoCropPreset) {
+    setEdit((p) => ({
+      ...p,
+      crop: cropPreset(preset, imgSize.w, imgSize.h),
+    }));
+  }
 
   return createPortal(
     <div
@@ -267,8 +291,8 @@ export function AlbumPhotoEditor({
           ref={previewWrapRef}
           sourceUrl={sourceUrl}
           edit={edit}
-          panEnabled
-          onPanChange={(panX, panY) => setEdit((p) => ({ ...p, panX, panY }))}
+          cropInteractive={tab === "frame"}
+          onCropChange={(crop) => setEdit((p) => ({ ...p, crop }))}
           onOverlayPointerDown={onPreviewPointerDown}
           onOverlayPointerMove={onPreviewPointerMove}
           onOverlayPointerUp={onPreviewPointerUp}
@@ -304,66 +328,20 @@ export function AlbumPhotoEditor({
           {tab === "frame" ? (
             <>
               <div className="album-editor__chips">
-                {(
-                  [
-                    ["4:5", "4:5"],
-                    ["1:1", "1:1"],
-                    ["16:9", "16:9"],
-                    ["original", "Вся фото"],
-                  ] as const
-                ).map(([a, label]) => (
+                {framePresets.map(({ id, label }) => (
                   <button
-                    key={a}
+                    key={id}
                     type="button"
-                    className={edit.aspect === a ? "album-editor__chip is-active" : "album-editor__chip"}
-                    onClick={() => setEdit((p) => ({ ...p, aspect: a, panX: 0.5, panY: 0.5 }))}
+                    className="album-editor__chip"
+                    onClick={() => applyPreset(id)}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <label className="album-editor__range">
-                <span className="album-editor__range-head">
-                  <span>Масштаб</span>
-                  <strong>{zoomLabel}</strong>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={3}
-                  step={0.01}
-                  value={edit.zoom}
-                  onChange={(e) => setEdit((p) => ({ ...p, zoom: Number(e.target.value) }))}
-                />
-              </label>
-              <label className="album-editor__range">
-                <span className="album-editor__range-head">
-                  <span>Кадр: слева → справа</span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.005}
-                  value={edit.panX}
-                  onChange={(e) => setEdit((p) => ({ ...p, panX: Number(e.target.value) }))}
-                />
-              </label>
-              <label className="album-editor__range">
-                <span className="album-editor__range-head">
-                  <span>Кадр: сверху → снизу</span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.005}
-                  value={edit.panY}
-                  onChange={(e) => setEdit((p) => ({ ...p, panY: Number(e.target.value) }))}
-                />
-              </label>
               <p className="album-editor__hint">
-                Потяните снимок в рамке — он едет за пальцем. Ползунки выбирают, какая часть фото в кадре.
+                Белая рамка на фото — область, что попадёт в пост. Тяните за рамку, чтобы сдвинуть, за углы — чтобы
+                изменить размер.
               </p>
             </>
           ) : null}

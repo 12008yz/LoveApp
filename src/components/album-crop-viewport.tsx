@@ -11,29 +11,49 @@ import {
 import { stickerImageById } from "@/lib/stickers";
 import {
   PHOTO_EFFECT_CSS,
+  type PhotoCropHandle,
+  type PhotoCropRect,
   type PhotoEditState,
-  cropPreviewLayout,
+  cropRectOnScreen,
+  imageFitInBox,
+  normalizeCrop,
+  resizeCrop,
 } from "@/lib/photo-editor";
+
+const VIEW_PAD = 18;
 
 type Props = {
   sourceUrl: string;
   edit: PhotoEditState;
-  panEnabled: boolean;
-  onPanChange: (panX: number, panY: number) => void;
+  cropInteractive: boolean;
+  onCropChange: (crop: PhotoCropRect) => void;
   onOverlayPointerDown?: (e: ReactPointerEvent) => boolean;
   onOverlayPointerMove?: (e: ReactPointerEvent) => void;
   onOverlayPointerUp?: (e: ReactPointerEvent) => void;
   children?: React.ReactNode;
 };
 
+type DragState =
+  | { kind: "move"; startX: number; startY: number; crop: PhotoCropRect }
+  | { kind: "resize"; handle: PhotoCropHandle; startX: number; startY: number; crop: PhotoCropRect };
+
 export const AlbumCropViewport = forwardRef<HTMLDivElement, Props>(function AlbumCropViewport(
-  { sourceUrl, edit, panEnabled, onPanChange, onOverlayPointerDown, onOverlayPointerMove, onOverlayPointerUp, children },
+  {
+    sourceUrl,
+    edit,
+    cropInteractive,
+    onCropChange,
+    onOverlayPointerDown,
+    onOverlayPointerMove,
+    onOverlayPointerUp,
+    children,
+  },
   ref,
 ) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [nat, setNat] = useState({ w: 1, h: 1 });
+  const [nat, setNat] = useState({ w: 0, h: 0 });
   const [box, setBox] = useState({ w: 1, h: 1 });
-  const dragRef = useRef<{ sx: number; sy: number; panX: number; panY: number } | null>(null);
+  const dragRef = useRef<DragState | null>(null);
 
   useEffect(() => {
     const img = new Image();
@@ -54,40 +74,105 @@ export const AlbumCropViewport = forwardRef<HTMLDivElement, Props>(function Albu
     return () => ro.disconnect();
   }, []);
 
-  const layout = useMemo(
-    () => cropPreviewLayout(nat.w, nat.h, edit, box.w, box.h),
-    [nat.w, nat.h, edit, box.w, box.h],
+  const fit = useMemo(() => {
+    const inner = imageFitInBox(
+      nat.w,
+      nat.h,
+      Math.max(1, box.w - VIEW_PAD * 2),
+      Math.max(1, box.h - VIEW_PAD * 2),
+    );
+    return { ...inner, left: inner.left + VIEW_PAD, top: inner.top + VIEW_PAD };
+  }, [nat.w, nat.h, box.w, box.h]);
+  const screenCrop = useMemo(
+    () => cropRectOnScreen(edit.crop, fit),
+    [edit.crop, fit],
   );
 
+  function pointerToNorm(clientX: number, clientY: number) {
+    const el = wrapRef.current;
+    if (!el || fit.dw < 1) return null;
+    const r = el.getBoundingClientRect();
+    const px = clientX - r.left;
+    const py = clientY - r.top;
+    const nx = (px - fit.left) / fit.dw;
+    const ny = (py - fit.top) / fit.dh;
+    return { nx, ny, px, py };
+  }
+
+  function hitHandle(px: number, py: number): PhotoCropHandle | null {
+    const pad = 28;
+    const { left, top, width, height } = screenCrop;
+    const points: { id: PhotoCropHandle; x: number; y: number }[] = [
+      { id: "tl", x: left, y: top },
+      { id: "tr", x: left + width, y: top },
+      { id: "bl", x: left, y: top + height },
+      { id: "br", x: left + width, y: top + height },
+    ];
+    for (const p of points) {
+      if (Math.abs(px - p.x) <= pad && Math.abs(py - p.y) <= pad) return p.id;
+    }
+    return null;
+  }
+
+  function insideCrop(px: number, py: number) {
+    const { left, top, width, height } = screenCrop;
+    return px >= left && px <= left + width && py >= top && py <= top + height;
+  }
+
   function onPointerDown(e: ReactPointerEvent) {
+    const p = pointerToNorm(e.clientX, e.clientY);
+    if (!p) return;
+
+    if (cropInteractive) {
+      const handle = hitHandle(p.px, p.py);
+      if (handle) {
+        dragRef.current = {
+          kind: "resize",
+          handle,
+          startX: p.nx,
+          startY: p.ny,
+          crop: edit.crop,
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+
     if (onOverlayPointerDown?.(e)) return;
-    if (!panEnabled) return;
-    dragRef.current = {
-      sx: e.clientX,
-      sy: e.clientY,
-      panX: edit.panX,
-      panY: edit.panY,
-    };
-    e.currentTarget.setPointerCapture(e.pointerId);
+
+    if (cropInteractive && insideCrop(p.px, p.py)) {
+      dragRef.current = {
+        kind: "move",
+        startX: p.nx,
+        startY: p.ny,
+        crop: edit.crop,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
   }
 
   function onPointerMove(e: ReactPointerEvent) {
     onOverlayPointerMove?.(e);
     const d = dragRef.current;
     if (!d) return;
-    const crop = layout.crop;
-    const maxSx = Math.max(0, nat.w - crop.sw);
-    const maxSy = Math.max(0, nat.h - crop.sh);
-    if (maxSx <= 0 && maxSy <= 0) return;
+    const p = pointerToNorm(e.clientX, e.clientY);
+    if (!p) return;
 
-    const scale = crop.sw > 0 ? box.w / crop.sw : 1;
-    const dx = (e.clientX - d.sx) / scale;
-    const dy = (e.clientY - d.sy) / scale;
+    if (d.kind === "move") {
+      const dx = p.nx - d.startX;
+      const dy = p.ny - d.startY;
+      onCropChange(
+        normalizeCrop({
+          x: d.crop.x + dx,
+          y: d.crop.y + dy,
+          w: d.crop.w,
+          h: d.crop.h,
+        }),
+      );
+      return;
+    }
 
-    // Photo follows the finger (same as Photos / Instagram).
-    const panX = maxSx > 0 ? Math.min(1, Math.max(0, d.panX - dx / maxSx)) : edit.panX;
-    const panY = maxSy > 0 ? Math.min(1, Math.max(0, d.panY - dy / maxSy)) : edit.panY;
-    onPanChange(panX, panY);
+    onCropChange(resizeCrop(d.crop, d.handle, p.nx - d.startX, p.ny - d.startY));
   }
 
   function onPointerUp(e: ReactPointerEvent) {
@@ -101,14 +186,11 @@ export const AlbumCropViewport = forwardRef<HTMLDivElement, Props>(function Albu
     else if (ref) ref.current = el;
   }
 
-  const aspectAttr = edit.aspect === "original" ? "original" : edit.aspect;
-
   return (
     <div
       ref={setWrap}
-      className="album-editor__preview"
-      data-aspect={aspectAttr}
-      data-pan-active={panEnabled ? "true" : "false"}
+      className="album-editor__canvas"
+      data-crop-active={cropInteractive ? "true" : "false"}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -116,22 +198,37 @@ export const AlbumCropViewport = forwardRef<HTMLDivElement, Props>(function Albu
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        className="album-editor__img"
+        className="album-editor__img-fit"
         src={sourceUrl}
         alt=""
         draggable={false}
         style={{
           filter: PHOTO_EFFECT_CSS[edit.effect],
-          width: layout.imgWidth,
-          height: layout.imgHeight,
-          left: layout.left,
-          top: layout.top,
+          width: fit.dw,
+          height: fit.dh,
+          left: fit.left,
+          top: fit.top,
         }}
       />
-      <div className="album-editor__crop-frame" aria-hidden>
-        <span className="album-editor__crop-grid" />
+      <div
+        className="album-editor__crop-box"
+        style={{
+          left: screenCrop.left,
+          top: screenCrop.top,
+          width: screenCrop.width,
+          height: screenCrop.height,
+        }}
+      >
+        <span className="album-editor__crop-grid" aria-hidden />
+        {cropInteractive ? (
+          <>
+            {(["tl", "tr", "bl", "br"] as const).map((h) => (
+              <span key={h} className={`album-editor__crop-handle album-editor__crop-handle--${h}`} />
+            ))}
+          </>
+        ) : null}
+        <div className="album-editor__overlays">{children}</div>
       </div>
-      <div className="album-editor__overlays">{children}</div>
     </div>
   );
 });
@@ -147,7 +244,7 @@ export function AlbumEditorOverlays({ edit }: { edit: PhotoEditState }) {
             left: `${t.x * 100}%`,
             top: `${t.y * 100}%`,
             color: t.color,
-            fontSize: `${t.fontSize * 0.22}px`,
+            fontSize: `${(t.fontSize / 4.8).toFixed(3)}cqw`,
           }}
         >
           {t.text}
@@ -162,7 +259,7 @@ export function AlbumEditorOverlays({ edit }: { edit: PhotoEditState }) {
           <img
             key={s.id}
             className="album-editor__overlay-sticker"
-            src={src}
+            src={src ?? ""}
             alt=""
             draggable={false}
             style={{

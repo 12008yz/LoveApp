@@ -2,6 +2,13 @@ import { stickerImageById } from "@/lib/stickers";
 
 export type PhotoEffect = "none" | "warm" | "cool" | "vintage" | "mono" | "fade";
 
+export type PhotoCropRect = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
 export type PhotoTextOverlay = {
   id: string;
   text: string;
@@ -21,13 +28,15 @@ export type PhotoStickerOverlay = {
 
 export type PhotoEditState = {
   effect: PhotoEffect;
-  aspect: "1:1" | "4:5" | "16:9" | "original";
-  zoom: number;
-  panX: number;
-  panY: number;
+  crop: PhotoCropRect;
   texts: PhotoTextOverlay[];
   stickers: PhotoStickerOverlay[];
 };
+
+export type PhotoCropPreset = "1:1" | "4:5" | "16:9" | "full";
+export type PhotoCropHandle = "tl" | "tr" | "bl" | "br";
+
+export const MIN_CROP_FRAC = 0.12;
 
 export const PHOTO_EFFECTS: { id: PhotoEffect; label: string }[] = [
   { id: "none", label: "Без эффекта" },
@@ -40,24 +49,75 @@ export const PHOTO_EFFECTS: { id: PhotoEffect; label: string }[] = [
 
 export const DEFAULT_PHOTO_EDIT: PhotoEditState = {
   effect: "none",
-  aspect: "4:5",
-  zoom: 1,
-  panX: 0.5,
-  panY: 0.5,
+  crop: { x: 0, y: 0, w: 1, h: 1 },
   texts: [],
   stickers: [],
 };
 
+export function normalizeCrop(rect: PhotoCropRect): PhotoCropRect {
+  const w = Math.min(1, Math.max(MIN_CROP_FRAC, rect.w));
+  const h = Math.min(1, Math.max(MIN_CROP_FRAC, rect.h));
+  const x = Math.min(1 - w, Math.max(0, rect.x));
+  const y = Math.min(1 - h, Math.max(0, rect.y));
+  return { x, y, w, h };
+}
+
 export function createPhotoEdit(base?: Partial<PhotoEditState>): PhotoEditState {
+  const crop = normalizeCrop(base?.crop ?? DEFAULT_PHOTO_EDIT.crop);
   return {
     effect: base?.effect ?? DEFAULT_PHOTO_EDIT.effect,
-    aspect: base?.aspect ?? DEFAULT_PHOTO_EDIT.aspect,
-    zoom: base?.zoom ?? DEFAULT_PHOTO_EDIT.zoom,
-    panX: base?.panX ?? DEFAULT_PHOTO_EDIT.panX,
-    panY: base?.panY ?? DEFAULT_PHOTO_EDIT.panY,
+    crop,
     texts: (base?.texts ?? []).map((t) => ({ ...t })),
     stickers: (base?.stickers ?? []).map((s) => ({ ...s })),
   };
+}
+
+export function resizeCrop(
+  start: PhotoCropRect,
+  handle: PhotoCropHandle,
+  dx: number,
+  dy: number,
+): PhotoCropRect {
+  const min = MIN_CROP_FRAC;
+  const right0 = start.x + start.w;
+  const bottom0 = start.y + start.h;
+  let left = start.x;
+  let top = start.y;
+  let right = right0;
+  let bottom = bottom0;
+
+  if (handle === "tl" || handle === "bl") {
+    left = Math.min(right0 - min, Math.max(0, start.x + dx));
+  }
+  if (handle === "tr" || handle === "br") {
+    right = Math.max(start.x + min, Math.min(1, right0 + dx));
+  }
+  if (handle === "tl" || handle === "tr") {
+    top = Math.min(bottom0 - min, Math.max(0, start.y + dy));
+  }
+  if (handle === "bl" || handle === "br") {
+    bottom = Math.max(start.y + min, Math.min(1, bottom0 + dy));
+  }
+
+  return normalizeCrop({ x: left, y: top, w: right - left, h: bottom - top });
+}
+
+export function cropPreset(preset: PhotoCropPreset, imgW: number, imgH: number): PhotoCropRect {
+  if (preset === "full" || imgW < 1 || imgH < 1) {
+    return normalizeCrop({ x: 0, y: 0, w: 1, h: 1 });
+  }
+  const target = preset === "1:1" ? 1 : preset === "4:5" ? 4 / 5 : 16 / 9;
+  const imgAspect = imgW / imgH;
+  let w: number;
+  let h: number;
+  if (imgAspect > target) {
+    h = 1;
+    w = (target * h) / imgAspect;
+  } else {
+    w = 1;
+    h = (imgAspect * w) / target;
+  }
+  return normalizeCrop({ x: (1 - w) / 2, y: (1 - h) / 2, w, h });
 }
 
 export const PHOTO_EFFECT_CSS: Record<PhotoEffect, string> = {
@@ -69,67 +129,42 @@ export const PHOTO_EFFECT_CSS: Record<PhotoEffect, string> = {
   fade: "contrast(0.92) saturate(0.75) brightness(1.08)",
 };
 
-/** Map crop math to absolute px inside the on-screen crop viewport (WYSIWYG). */
-export function cropPreviewLayout(
-  imgW: number,
-  imgH: number,
-  state: Pick<PhotoEditState, "aspect" | "zoom" | "panX" | "panY">,
-  viewportW: number,
-  viewportH: number,
-) {
-  const crop = computeCropRect(imgW, imgH, state);
-  const scaleX = crop.sw > 0 ? viewportW / crop.sw : 1;
-  const scaleY = crop.sh > 0 && viewportH > 1 ? viewportH / crop.sh : scaleX;
-  const scale = Math.max(scaleX, scaleY);
+export function imageFitInBox(imgW: number, imgH: number, boxW: number, boxH: number) {
+  if (imgW < 1 || imgH < 1 || boxW < 1 || boxH < 1) {
+    return { scale: 1, dw: 0, dh: 0, left: 0, top: 0 };
+  }
+  const scale = Math.min(boxW / imgW, boxH / imgH);
+  const dw = imgW * scale;
+  const dh = imgH * scale;
   return {
-    crop,
     scale,
-    imgWidth: imgW * scale,
-    imgHeight: imgH * scale,
-    left: -crop.sx * scale,
-    top: -crop.sy * scale,
-    viewportW,
-    viewportH,
+    dw,
+    dh,
+    left: (boxW - dw) / 2,
+    top: (boxH - dh) / 2,
   };
 }
 
-export function computeCropRect(
-  imgW: number,
-  imgH: number,
-  state: Pick<PhotoEditState, "aspect" | "zoom" | "panX" | "panY">,
-): { sx: number; sy: number; sw: number; sh: number } {
-  const zoom = Math.min(3, Math.max(1, state.zoom));
-  const target =
-    state.aspect === "1:1"
-      ? 1
-      : state.aspect === "4:5"
-        ? 4 / 5
-        : state.aspect === "16:9"
-          ? 16 / 9
-          : imgW / imgH;
-  const imgAspect = imgW / imgH;
-
-  let sw: number;
-  let sh: number;
-  if (imgAspect > target) {
-    sh = imgH / zoom;
-    sw = sh * target;
-  } else {
-    sw = imgW / zoom;
-    sh = sw / target;
-  }
-  sw = Math.min(sw, imgW);
-  sh = Math.min(sh, imgH);
-
-  const maxSx = Math.max(0, imgW - sw);
-  const maxSy = Math.max(0, imgH - sh);
-  const panX = Math.min(1, Math.max(0, state.panX));
-  const panY = Math.min(1, Math.max(0, state.panY));
+export function cropPixelsFromEdit(imgW: number, imgH: number, crop: PhotoCropRect) {
+  const r = normalizeCrop(crop);
   return {
-    sx: maxSx * panX,
-    sy: maxSy * panY,
-    sw,
-    sh,
+    sx: r.x * imgW,
+    sy: r.y * imgH,
+    sw: r.w * imgW,
+    sh: r.h * imgH,
+  };
+}
+
+export function cropRectOnScreen(
+  crop: PhotoCropRect,
+  fit: ReturnType<typeof imageFitInBox>,
+) {
+  const r = normalizeCrop(crop);
+  return {
+    left: fit.left + r.x * fit.dw,
+    top: fit.top + r.y * fit.dh,
+    width: r.w * fit.dw,
+    height: r.h * fit.dh,
   };
 }
 
@@ -160,7 +195,7 @@ export async function exportEditedPhoto(
 ): Promise<Blob> {
   const img = await loadImageFromSource(source);
   const srcUrl = img.src;
-  const { sx, sy, sw, sh } = computeCropRect(img.naturalWidth, img.naturalHeight, edit);
+  const { sx, sy, sw, sh } = cropPixelsFromEdit(img.naturalWidth, img.naturalHeight, edit.crop);
 
   let outW = sw;
   let outH = sh;
