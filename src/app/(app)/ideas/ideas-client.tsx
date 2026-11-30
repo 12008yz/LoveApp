@@ -12,7 +12,7 @@ type Idea = {
   id: string;
   title: string;
   body: string | null;
-  author: { displayName: string };
+  author?: { displayName: string };
   images: IdeaImage[];
 };
 
@@ -26,9 +26,21 @@ export function IdeasClient() {
   async function load() {
     try {
       const res = await fetch("/api/ideas");
-      const json = await res.json();
+      let json: { items?: Idea[]; error?: string } = {};
+      try {
+        json = (await res.json()) as typeof json;
+      } catch {
+        setError("Не удалось загрузить идеи");
+        return;
+      }
+      if (!res.ok) {
+        setError(typeof json.error === "string" ? json.error : "Не удалось загрузить идеи");
+        return;
+      }
       const list = (json.items || []) as Idea[];
       setItems(list.map((item) => ({ ...item, images: item.images ?? [] })));
+    } catch {
+      setError("Не удалось загрузить идеи");
     } finally {
       setReady(true);
     }
@@ -61,7 +73,13 @@ export function IdeasClient() {
     const fd = new FormData(form);
     try {
       const res = await fetch("/api/ideas", { method: "POST", body: fd });
-      const json = await res.json();
+      let json: { item?: Idea; error?: string } = {};
+      try {
+        json = (await res.json()) as typeof json;
+      } catch {
+        setError("Не удалось сохранить — ответ сервера недоступен");
+        return;
+      }
       if (!res.ok) {
         setError(typeof json.error === "string" ? json.error : "Не удалось сохранить");
         return;
@@ -70,20 +88,27 @@ export function IdeasClient() {
         form.reset();
         for (const url of previews) URL.revokeObjectURL(url);
         setPreviews([]);
-        setItems((prev) => [json.item as Idea, ...prev]);
+        setItems((prev) => [{ ...json.item!, images: json.item!.images ?? [] }, ...prev]);
       }
+    } catch {
+      setError("Не удалось сохранить");
     } finally {
       setUploading(false);
     }
   }
 
   async function remove(id: string) {
-    const res = await fetch(`/api/ideas/${id}`, { method: "DELETE" });
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/ideas/${id}`, { method: "DELETE" });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(typeof json.error === "string" ? json.error : "Не удалось удалить");
+        return;
+      }
+      setItems((prev) => prev.filter((i) => i.id !== id));
+    } catch {
       setError("Не удалось удалить");
-      return;
     }
-    setItems((prev) => prev.filter((i) => i.id !== id));
   }
 
   return (
@@ -134,14 +159,14 @@ export function IdeasClient() {
       </form>
       <div className="soft-panel">
         {!ready ? <ListSkeleton rows={3} /> : null}
-        {ready && items.length === 0 ? (
+        {ready && items.length === 0 && !error ? (
           <p className="muted">Пока пусто — запишите первую идею для LoveApp.</p>
         ) : null}
         {ready
           ? items.map((item, i) => (
               <div key={item.id} className="list-item list-enter" style={listEnterStyle(i)}>
                 <strong>{item.title}</strong>
-                <div className="meta">{item.author.displayName}</div>
+                <div className="meta">{item.author?.displayName ?? "—"}</div>
                 {item.body ? <p style={{ margin: "0.35rem 0 0" }}>{item.body}</p> : null}
                 {item.images?.length ? (
                   <ul className="idea-images" aria-label="Иллюстрации к идее">

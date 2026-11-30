@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "prisma generate && next dev --webpack",
     "build": "prisma generate && node scripts/bake-sqlite.mjs && next build --webpack && node scripts/copy-standalone-assets.mjs",
     "build:prod": "prisma generate && next build --webpack",
     "build:server": "prisma generate && npx prisma db push && npm run build:prod",

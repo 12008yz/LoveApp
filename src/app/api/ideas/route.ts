@@ -13,16 +13,21 @@ const IDEA_INCLUDE = {
 } as const;
 
 export async function GET() {
-  const authResult = await requireCoupleApi();
-  if ("error" in authResult) return authResult.error;
+  try {
+    const authResult = await requireCoupleApi();
+    if ("error" in authResult) return authResult.error;
 
-  const items = await prisma.appIdea.findMany({
-    where: { coupleId: authResult.couple.id },
-    orderBy: { createdAt: "desc" },
-    include: IDEA_INCLUDE,
-  });
+    const items = await prisma.appIdea.findMany({
+      where: { coupleId: authResult.couple.id },
+      orderBy: { createdAt: "desc" },
+      include: IDEA_INCLUDE,
+    });
 
-  return NextResponse.json({ items });
+    return NextResponse.json({ items });
+  } catch (err) {
+    console.error("[api/ideas] GET", err);
+    return NextResponse.json({ error: "Не удалось загрузить идеи" }, { status: 500 });
+  }
 }
 
 const textSchema = z.object({
@@ -48,54 +53,59 @@ async function collectImageFiles(form: FormData): Promise<{ files: File[]; error
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireCoupleApi();
-  if ("error" in authResult) return authResult.error;
+  try {
+    const authResult = await requireCoupleApi();
+    if ("error" in authResult) return authResult.error;
 
-  const contentType = req.headers.get("content-type") || "";
-  let title = "";
-  let body: string | null = null;
-  let imageFiles: File[] = [];
+    const contentType = req.headers.get("content-type") || "";
+    let title = "";
+    let body: string | null = null;
+    let imageFiles: File[] = [];
 
-  if (contentType.includes("multipart/form-data")) {
-    const form = await req.formData();
-    title = String(form.get("title") || "").trim();
-    const bodyRaw = String(form.get("body") || "").trim();
-    body = bodyRaw || null;
-    const collected = await collectImageFiles(form);
-    if (collected.error) {
-      return NextResponse.json({ error: collected.error }, { status: 400 });
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      title = String(form.get("title") || "").trim();
+      const bodyRaw = String(form.get("body") || "").trim();
+      body = bodyRaw || null;
+      const collected = await collectImageFiles(form);
+      if (collected.error) {
+        return NextResponse.json({ error: collected.error }, { status: 400 });
+      }
+      imageFiles = collected.files;
+    } else {
+      const parsed = textSchema.safeParse(await req.json().catch(() => null));
+      if (!parsed.success) {
+        return NextResponse.json({ error: "Проверьте идею" }, { status: 400 });
+      }
+      title = parsed.data.title.trim();
+      body = parsed.data.body?.trim() || null;
     }
-    imageFiles = collected.files;
-  } else {
-    const parsed = textSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) {
+
+    const textParsed = textSchema.safeParse({ title, body: body ?? undefined });
+    if (!textParsed.success) {
       return NextResponse.json({ error: "Проверьте идею" }, { status: 400 });
     }
-    title = parsed.data.title.trim();
-    body = parsed.data.body?.trim() || null;
+
+    const imageCreates: { filePath: string }[] = [];
+    for (const file of imageFiles) {
+      const filePath = await saveImage(file);
+      imageCreates.push({ filePath });
+    }
+
+    const item = await prisma.appIdea.create({
+      data: {
+        coupleId: authResult.couple.id,
+        authorId: authResult.user.id,
+        title: textParsed.data.title.trim(),
+        body,
+        ...(imageCreates.length > 0 ? { images: { create: imageCreates } } : {}),
+      },
+      include: IDEA_INCLUDE,
+    });
+
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (err) {
+    console.error("[api/ideas] POST", err);
+    return NextResponse.json({ error: "Не удалось сохранить идею" }, { status: 500 });
   }
-
-  const textParsed = textSchema.safeParse({ title, body: body ?? undefined });
-  if (!textParsed.success) {
-    return NextResponse.json({ error: "Проверьте идею" }, { status: 400 });
-  }
-
-  const imageCreates: { filePath: string }[] = [];
-  for (const file of imageFiles) {
-    const filePath = await saveImage(file);
-    imageCreates.push({ filePath });
-  }
-
-  const item = await prisma.appIdea.create({
-    data: {
-      coupleId: authResult.couple.id,
-      authorId: authResult.user.id,
-      title: textParsed.data.title.trim(),
-      body,
-      ...(imageCreates.length > 0 ? { images: { create: imageCreates } } : {}),
-    },
-    include: IDEA_INCLUDE,
-  });
-
-  return NextResponse.json({ item }, { status: 201 });
 }
