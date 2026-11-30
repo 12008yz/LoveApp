@@ -1,10 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { AlbumPostGallery } from "@/components/album-post-gallery";
+import { AlbumUploadComposer } from "@/components/album-upload-composer";
 import { ListSkeleton, listEnterStyle } from "@/components/list-motion";
 import { MiniProfile } from "@/components/mini-profile";
 import { UserAvatar } from "@/components/user-avatar";
+import { buildAlbumFeed } from "@/lib/album-media";
 import { usePresence } from "@/hooks/use-presence";
 
 type Author = { id: string; displayName: string; avatarPath?: string | null };
@@ -22,6 +25,8 @@ type Item = {
   caption: string | null;
   filePath: string;
   createdAt: string;
+  groupId?: string | null;
+  groupIndex?: number | null;
   author: Author;
   comments: Comment[];
   commentCount: number;
@@ -38,7 +43,6 @@ function formatWhen(iso: string) {
 
 export function AlbumClient({ meId }: { meId: string }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -67,6 +71,8 @@ export function AlbumClient({ meId }: { meId: string }) {
       id: raw.id,
       caption: raw.caption ?? null,
       filePath: String(raw.filePath || ""),
+      groupId: raw.groupId ?? null,
+      groupIndex: raw.groupIndex ?? null,
       createdAt: String(raw.createdAt || new Date().toISOString()),
       author: raw.author || { id: "", displayName: "?" },
       comments,
@@ -111,32 +117,17 @@ export function AlbumClient({ meId }: { meId: string }) {
     };
   }, [viewer]);
 
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, [preview]);
+  const feed = useMemo(() => buildAlbumFeed(items), [items]);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    setUploading(true);
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    try {
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Ошибка загрузки");
-        return;
-      }
-      form.reset();
-      if (preview) URL.revokeObjectURL(preview);
-      setPreview(null);
-      setItems((prev) => [normalizeItem(json.item), ...prev]);
-    } finally {
-      setUploading(false);
-    }
+  function onPublished(raw: unknown[]) {
+    const next = raw
+      .filter((row): row is Partial<Item> & { id: string } => {
+        return Boolean(row && typeof row === "object" && "id" in row && (row as { id?: unknown }).id);
+      })
+      .map((row) => normalizeItem(row))
+      .sort((a, b) => (a.groupIndex ?? 0) - (b.groupIndex ?? 0));
+    if (!next.length) return;
+    setItems((prev) => [...next, ...prev]);
   }
 
   async function sendComment(itemId: string) {
@@ -202,50 +193,12 @@ export function AlbumClient({ meId }: { meId: string }) {
   return (
     <div className="album">
       {error ? <p className="error-text">{error}</p> : null}
-      <form className="album-upload" onSubmit={onSubmit}>
-        <div className="album-upload__row">
-          <label className="album-upload__pick" htmlFor="file">
-            {preview ? "Другое фото" : "Добавить фото"}
-          </label>
-          <input
-            id="file"
-            name="file"
-            type="file"
-            accept="image/*"
-            required
-            className="sr-only"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (preview) URL.revokeObjectURL(preview);
-              if (!file) {
-                setPreview(null);
-                return;
-              }
-              setPreview(URL.createObjectURL(file));
-            }}
-          />
-        </div>
-        {preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="album-upload__preview" src={preview} alt="" />
-        ) : null}
-        <div className="field">
-          <label htmlFor="caption" className="sr-only">
-            Подпись
-          </label>
-          <textarea
-            id="caption"
-            name="caption"
-            required
-            maxLength={300}
-            placeholder="Подпись к моменту…"
-            rows={2}
-          />
-        </div>
-        <button className="btn btn-primary" type="submit" disabled={uploading}>
-          {uploading ? "Загрузка…" : "В ленту"}
-        </button>
-      </form>
+      <AlbumUploadComposer
+        uploading={uploading}
+        onUploading={setUploading}
+        onError={setError}
+        onPublished={onPublished}
+      />
 
       <div className="album-feed">
         {!ready ? <ListSkeleton rows={2} tall /> : null}
@@ -253,13 +206,16 @@ export function AlbumClient({ meId }: { meId: string }) {
           <p className="muted">Лента пуста — добавьте первое совместное фото.</p>
         ) : null}
         {ready
-          ? items.map((item, i) => {
+          ? feed.map((entry, i) => {
+              const isGroup = typeof entry === "object" && entry !== null && "kind" in entry && entry.kind === "group";
+              const item = isGroup ? entry.items[0]! : (entry as Item);
               const open = Boolean(expanded[item.id]);
               const last = item.comments[item.comments.length - 1];
               const visible = open ? item.comments : last ? [last] : [];
+              const key = isGroup ? entry.groupId : item.id;
               return (
                 <article
-                  key={item.id}
+                  key={key}
                   className="album-post list-enter"
                   style={listEnterStyle(i)}
                 >
@@ -273,24 +229,34 @@ export function AlbumClient({ meId }: { meId: string }) {
                       />
                       <span className="album-post__author">{item.author.displayName}</span>
                     </div>
-                    <span className="album-post__meta">{formatWhen(item.createdAt)}</span>
+                    <span className="album-post__meta">
+                      {formatWhen(item.createdAt)}
+                      {isGroup ? ` · ${entry.items.length} фото` : ""}
+                    </span>
                   </header>
-                  <button
-                    type="button"
-                    className="album-post__shot-btn"
-                    onClick={() => setViewer(item)}
-                    aria-label="Открыть фото"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      className="album-post__shot"
-                      src={item.filePath}
-                      alt={item.caption || "Фото"}
-                      loading={i < 2 ? "eager" : "lazy"}
-                      decoding="async"
-                      fetchPriority={i === 0 ? "high" : "auto"}
+                  {isGroup ? (
+                    <AlbumPostGallery
+                      items={entry.items}
+                      onOpen={(shot) => setViewer(entry.items.find((x) => x.id === shot.id) ?? item)}
                     />
-                  </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="album-post__shot-btn"
+                      onClick={() => setViewer(item)}
+                      aria-label="Открыть фото"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        className="album-post__shot"
+                        src={item.filePath}
+                        alt={item.caption || "Фото"}
+                        loading={i < 2 ? "eager" : "lazy"}
+                        decoding="async"
+                        fetchPriority={i === 0 ? "high" : "auto"}
+                      />
+                    </button>
+                  )}
                   <div className="album-post__body">
                     {item.caption ? (
                       <p className="album-post__caption">{item.caption}</p>

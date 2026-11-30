@@ -217,13 +217,15 @@ model Letter {
 }
 
 model MediaItem {
-  id        String   @id @default(cuid())
-  coupleId  String
-  authorId  String
-  caption   String?
-  filePath  String
-  placeId   String?
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  coupleId   String
+  authorId   String
+  caption    String?
+  filePath   String
+  placeId    String?
+  groupId    String?
+  groupIndex Int?
+  createdAt  DateTime @default(now())
 
   couple   Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
   author   User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -231,6 +233,7 @@ model MediaItem {
   comments MediaComment[]
 
   @@index([coupleId, createdAt])
+  @@index([coupleId, groupId])
 }
 
 model MediaComment {

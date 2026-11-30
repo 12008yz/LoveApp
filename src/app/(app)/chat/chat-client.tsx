@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -136,6 +137,42 @@ function replyPreviewText(m: MessageDto) {
   }
   return mediaPreviewLabel(m.attachments) || "Сообщение";
 }
+
+const ChatStickerGrid = memo(function ChatStickerGrid({
+  items,
+  onPick,
+}: {
+  items: StickerItem[];
+  onPick: (body: string) => void;
+}) {
+  return (
+    <div className="chat-stickers__grid">
+      {items.map((item) =>
+        item.type === "emoji" ? (
+          <button
+            key={`e-${item.value}`}
+            type="button"
+            className="chat-stickers__btn"
+            onClick={() => onPick(item.value)}
+          >
+            {item.value}
+          </button>
+        ) : (
+          <button
+            key={item.id}
+            type="button"
+            className="chat-stickers__btn chat-stickers__btn--image"
+            aria-label={item.label}
+            onClick={() => onPick(encodeStickerToken(item.id))}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.src} alt="" draggable={false} decoding="async" />
+          </button>
+        ),
+      )}
+    </div>
+  );
+});
 
 function StickerBody({ body }: { body: string }) {
   const id = parseStickerToken(body);
@@ -396,6 +433,8 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [stickersOpen, setStickersOpen] = useState(false);
+  /** Keep picker in DOM after first open — remounting the grid was janky. */
+  const [stickersDocked, setStickersDocked] = useState(false);
   // Empty on SSR/first paint — hydrate from localStorage after mount (avoids mismatch).
   const [stickerUsage, setStickerUsage] = useState<Record<string, number>>({});
   const sortedStickers = useMemo(
@@ -461,6 +500,10 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   const chatRevealedRef = useRef(chatRevealed);
   chatRevealedRef.current = chatRevealed;
   const stickersSlotRef = useRef<HTMLDivElement>(null);
+  const sendBodyRef = useRef<(body: string) => Promise<void>>(async () => undefined);
+  const pickSticker = useCallback((body: string) => {
+    void sendBodyRef.current(body);
+  }, []);
   const reactBurstId = useRef(0);
   const reactBurstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -524,24 +567,29 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
     }, 200);
   }
 
-  // Pin log to bottom as sticker slot height changes (smooth grid collapse).
+  // Pin log once the sticker slot finishes expanding/collapsing (not every RO frame).
   useEffect(() => {
-    if (!stickersPresence.mounted) return;
+    if (!stickersDocked) return;
     const slot = stickersSlotRef.current;
     const log = logRef.current;
     if (!slot || !log) return;
-    stickToBottom.current = true;
+
     const pin = () => {
       if (stickToBottom.current) log.scrollTop = log.scrollHeight;
     };
-    pin();
-    const ro = new ResizeObserver(pin);
-    ro.observe(slot);
+
+    const onTransitionEnd = (e: TransitionEvent) => {
+      if (e.target !== slot || e.propertyName !== "grid-template-rows") return;
+      pin();
+    };
+
+    slot.addEventListener("transitionend", onTransitionEnd);
+    requestAnimationFrame(pin);
     return () => {
-      ro.disconnect();
+      slot.removeEventListener("transitionend", onTransitionEnd);
       requestAnimationFrame(pin);
     };
-  }, [stickersPresence.mounted]);
+  }, [stickersDocked, stickersPresence.visible]);
 
   // Message list height changes after images/fonts load; keep bottom pinned while settling or stuck.
   useEffect(() => {
@@ -762,10 +810,10 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
     if (!chatRevealed) return;
     const el = logRef.current;
     if (!el || messages.length === 0) return;
-    if (stickToBottom.current || stickersPresence.mounted) {
+    if (stickToBottom.current || stickersPresence.visible) {
       requestAnimationFrame(scrollLogToBottom);
     }
-  }, [chatRevealed, messages.length, stickersPresence.mounted]);
+  }, [chatRevealed, messages.length, stickersPresence.visible]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -927,6 +975,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
       keepComposerFocused();
     }
   }
+  sendBodyRef.current = sendBody;
 
   async function sendMedia(caption = text) {
     if (!pendingMedia.length || sending || editingId) return;
@@ -1404,7 +1453,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   const composerHasText = Boolean(text.trim() || pendingMedia.length);
 
   return (
-    <div className={stickersPresence.mounted ? "chat-page is-stickers-open" : "chat-page"}>
+    <div className={stickersPresence.visible ? "chat-page is-stickers-open" : "chat-page"}>
       {partnerView ? (
         <header className="chat-header">
           <div className="chat-header__side chat-header__side--start">
@@ -1958,7 +2007,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
           )
         : null}
 
-      {stickersPresence.mounted ? (
+      {stickersDocked ? (
         <>
           <button
             type="button"
@@ -1990,31 +2039,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
                     <CloseIcon />
                   </button>
                 </div>
-                <div className="chat-stickers__grid">
-                  {sortedStickers.map((item: StickerItem) =>
-                    item.type === "emoji" ? (
-                      <button
-                        key={`e-${item.value}`}
-                        type="button"
-                        className="chat-stickers__btn"
-                        onClick={() => void sendBody(item.value)}
-                      >
-                        {item.value}
-                      </button>
-                    ) : (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className="chat-stickers__btn chat-stickers__btn--image"
-                        aria-label={item.label}
-                        onClick={() => void sendBody(encodeStickerToken(item.id))}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={item.src} alt="" draggable={false} />
-                      </button>
-                    ),
-                  )}
-                </div>
+                <ChatStickerGrid items={sortedStickers} onPick={pickSticker} />
               </div>
             </div>
           </div>
@@ -2121,7 +2146,11 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
               aria-label="Стикеры"
               aria-pressed={stickersOpen}
               onClick={() => {
-                setStickersOpen((v) => !v);
+                setStickersOpen((v) => {
+                  const next = !v;
+                  if (next) setStickersDocked(true);
+                  return next;
+                });
                 setSearchOpen(false);
                 if (profileOpen) closeProfile();
               }}

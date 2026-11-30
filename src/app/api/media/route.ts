@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { nanoid } from "nanoid";
+import { ALBUM_MAX_PHOTOS } from "@/lib/album-media";
 import { prisma } from "@/lib/prisma";
 import { requireCoupleApi } from "@/lib/session";
 import { saveImage } from "@/lib/storage";
@@ -26,7 +28,7 @@ export async function GET() {
 
   const items = await prisma.mediaItem.findMany({
     where: { coupleId: authResult.couple.id },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { groupIndex: "asc" }],
     include: {
       author: { select: AUTHOR_SELECT },
       place: true,
@@ -42,18 +44,37 @@ export async function POST(req: Request) {
   if ("error" in authResult) return authResult.error;
 
   const form = await req.formData();
-  const file = form.get("file");
+  const rawFiles = form.getAll("files");
+  const legacy = form.get("file");
+  const files =
+    rawFiles.filter((f): f is File => f instanceof File && f.size > 0).length > 0
+      ? rawFiles.filter((f): f is File => f instanceof File && f.size > 0)
+      : legacy instanceof File && legacy.size > 0
+        ? [legacy]
+        : [];
   const caption = String(form.get("caption") || "").trim().slice(0, 300);
   const placeId = String(form.get("placeId") || "") || null;
 
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Нужен файл" }, { status: 400 });
+  if (!files.length) {
+    return NextResponse.json({ error: "Нужен хотя бы один файл" }, { status: 400 });
   }
-  if (!file.type.startsWith("image/")) {
-    return NextResponse.json({ error: "Только изображения" }, { status: 400 });
+  if (files.length > ALBUM_MAX_PHOTOS) {
+    return NextResponse.json(
+      { error: `Максимум ${ALBUM_MAX_PHOTOS} фото за раз` },
+      { status: 400 },
+    );
   }
-  if (file.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: "Максимум 5 МБ" }, { status: 400 });
+  for (const file of files) {
+    const type = (file.type || "").toLowerCase();
+    const name = file.name.toLowerCase();
+    const looksImage =
+      type.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/.test(name);
+    if (!looksImage) {
+      return NextResponse.json({ error: "Только изображения" }, { status: 400 });
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: "Максимум 5 МБ на фото" }, { status: 400 });
+    }
   }
   if (!caption) {
     return NextResponse.json({ error: "Добавьте подпись к фото" }, { status: 400 });
@@ -68,22 +89,33 @@ export async function POST(req: Request) {
     }
   }
 
-  const filePath = await saveImage(file);
+  const groupId = files.length > 1 ? nanoid() : null;
 
-  const item = await prisma.mediaItem.create({
-    data: {
-      coupleId: authResult.couple.id,
-      authorId: authResult.user.id,
-      caption,
-      filePath,
-      placeId,
-    },
-    include: {
-      author: { select: AUTHOR_SELECT },
-      place: true,
-      comments: COMMENT_INCLUDE,
-    },
-  });
+  const created = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i]!;
+    const filePath = await saveImage(file);
+    const item = await prisma.mediaItem.create({
+      data: {
+        coupleId: authResult.couple.id,
+        authorId: authResult.user.id,
+        caption,
+        filePath,
+        placeId,
+        groupId,
+        groupIndex: groupId ? i : null,
+      },
+      include: {
+        author: { select: AUTHOR_SELECT },
+        place: true,
+        comments: COMMENT_INCLUDE,
+      },
+    });
+    created.push(withCommentCount(item));
+  }
 
-  return NextResponse.json({ item: withCommentCount(item) }, { status: 201 });
+  if (created.length === 1) {
+    return NextResponse.json({ item: created[0], items: created }, { status: 201 });
+  }
+  return NextResponse.json({ items: created }, { status: 201 });
 }
