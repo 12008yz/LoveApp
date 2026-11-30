@@ -457,6 +457,9 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
   }, []);
 
   const logRef = useRef<HTMLDivElement>(null);
+  const logContentRef = useRef<HTMLDivElement>(null);
+  const chatRevealedRef = useRef(chatRevealed);
+  chatRevealedRef.current = chatRevealed;
   const stickersSlotRef = useRef<HTMLDivElement>(null);
   const reactBurstId = useRef(0);
   const reactBurstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -539,6 +542,27 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
       requestAnimationFrame(pin);
     };
   }, [stickersPresence.mounted]);
+
+  // Message list height changes after images/fonts load; keep bottom pinned while settling or stuck.
+  useEffect(() => {
+    if (!chatReady) return;
+    const log = logRef.current;
+    const content = logContentRef.current;
+    if (!log || !content) return;
+
+    const pin = () => {
+      if (!stickToBottom.current && chatRevealedRef.current) return;
+      log.scrollTop = log.scrollHeight;
+      if (chatRevealedRef.current && stickToBottom.current) setShowJumpDown(false);
+    };
+
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(pin);
+    });
+    ro.observe(content);
+    pin();
+    return () => ro.disconnect();
+  }, [chatReady]);
 
   const me = data?.user?.id || profile?.id;
   function openMiniProfile(userId?: string | null) {
@@ -724,6 +748,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
         if (cancelled) return;
         scrollLogToBottom();
         setChatRevealed(true);
+        requestAnimationFrame(scrollLogToBottom);
       });
     });
     return () => {
@@ -1490,6 +1515,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
         aria-busy={!chatRevealed}
         onClick={() => setMenu(null)}
         onScroll={() => {
+          if (!chatRevealed) return;
           const el = logRef.current;
           if (!el) return;
           const near = isNearBottom(el);
@@ -1497,6 +1523,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
           setShowJumpDown(!near);
         }}
       >
+        <div className="chat-log__content" ref={logContentRef}>
         {chatReady && messages.length === 0 ? (
           <p className="chat-empty">Напишите первое сообщение любимому человеку.</p>
         ) : null}
@@ -1750,6 +1777,7 @@ export function ChatClient({ partner }: { partner: Partner | null }) {
           );
         })
           : null}
+        </div>
       </div>
 
       {portalReady && menuPresence.mounted && menuView && menuMessage
