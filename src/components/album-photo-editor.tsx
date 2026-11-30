@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { AlbumCropViewport, AlbumEditorOverlays } from "@/components/album-crop-viewport";
 import { usePresence } from "@/hooks/use-presence";
-import { STICKER_ITEMS, stickerImageById } from "@/lib/stickers";
+import { STICKER_ITEMS } from "@/lib/stickers";
 import {
   createPhotoEdit,
-  PHOTO_EFFECT_CSS,
   PHOTO_EFFECTS,
   type PhotoEditState,
   type PhotoStickerOverlay,
@@ -56,24 +56,36 @@ export function AlbumPhotoEditor({
   const [tab, setTab] = useState<"frame" | "effect" | "text" | "sticker">("frame");
   const presence = usePresence(true, 280);
   const dragRef = useRef<{
-    kind: "pan" | "text" | "sticker";
+    kind: "text" | "sticker";
     id?: string;
     startX: number;
     startY: number;
-    startPanX: number;
-    startPanY: number;
     startOx?: number;
     startOy?: number;
   } | null>(null);
   const previewWrapRef = useRef<HTMLDivElement>(null);
   const editRef = useRef(edit);
-  editRef.current = edit;
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    editRef.current = edit;
+  }, [edit]);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     return () => URL.revokeObjectURL(sourceUrl);
   }, [sourceUrl]);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   useEffect(() => {
     setEdit(createPhotoEdit(slot.edit));
@@ -81,12 +93,10 @@ export function AlbumPhotoEditor({
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") void commit(onCloseRef.current);
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // commit reads latest edit via editRef
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function pointerPos(e: ReactPointerEvent) {
@@ -100,17 +110,6 @@ export function AlbumPhotoEditor({
   }
 
   function onPreviewPointerDown(e: ReactPointerEvent) {
-    if (tab === "frame") {
-      dragRef.current = {
-        kind: "pan",
-        startX: e.clientX,
-        startY: e.clientY,
-        startPanX: edit.panX,
-        startPanY: edit.panY,
-      };
-      e.currentTarget.setPointerCapture(e.pointerId);
-      return;
-    }
     const hitSticker = [...edit.stickers].reverse().find((s) => {
       const p = pointerPos(e);
       return Math.hypot(p.x - s.x, p.y - s.y) < 0.12 * s.scale;
@@ -123,11 +122,9 @@ export function AlbumPhotoEditor({
         startY: e.clientY,
         startOx: hitSticker.x,
         startOy: hitSticker.y,
-        startPanX: 0,
-        startPanY: 0,
       };
       e.currentTarget.setPointerCapture(e.pointerId);
-      return;
+      return true;
     }
     const hitText = [...edit.texts].reverse().find((t) => {
       const p = pointerPos(e);
@@ -141,11 +138,11 @@ export function AlbumPhotoEditor({
         startY: e.clientY,
         startOx: hitText.x,
         startOy: hitText.y,
-        startPanX: 0,
-        startPanY: 0,
       };
       e.currentTarget.setPointerCapture(e.pointerId);
+      return true;
     }
+    return false;
   }
 
   function onPreviewPointerMove(e: ReactPointerEvent) {
@@ -157,14 +154,6 @@ export function AlbumPhotoEditor({
     const dx = (e.clientX - d.startX) / r.width;
     const dy = (e.clientY - d.startY) / r.height;
 
-    if (d.kind === "pan") {
-      setEdit((prev) => ({
-        ...prev,
-        panX: Math.min(1, Math.max(0, d.startPanX + dx)),
-        panY: Math.min(1, Math.max(0, d.startPanY + dy)),
-      }));
-      return;
-    }
     if (d.kind === "text" && d.id != null && d.startOx != null && d.startOy != null) {
       setEdit((prev) => ({
         ...prev,
@@ -230,11 +219,15 @@ export function AlbumPhotoEditor({
       const url = URL.createObjectURL(blob);
       onSave({ edit: next, blob, previewUrl: url });
       after?.();
+    } catch {
+      /* keep editor open so the user can retry */
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
   }
+
+  const zoomLabel = `${Math.round(edit.zoom * 100)}%`;
 
   return createPortal(
     <div
@@ -243,76 +236,48 @@ export function AlbumPhotoEditor({
       aria-modal="true"
       aria-label={`Редактор фото ${index + 1} из ${total}`}
     >
-      <button
-        type="button"
-        className="album-editor__backdrop"
-        aria-label="Закрыть"
-        onClick={() => void commit(onClose)}
-      />
-      <div className={presence.visible ? "album-editor__sheet is-open" : "album-editor__sheet"}>
-        <header className="album-editor__head">
-          <span className="album-editor__counter">
-            {index + 1}/{total}
-          </span>
-          <strong>Редактор</strong>
-          <button type="button" className="album-editor__done" disabled={busy} onClick={() => void commit(onClose)}>
-            {busy ? "…" : "Готово"}
-          </button>
-        </header>
-
-        <div
-          ref={previewWrapRef}
-          className="album-editor__preview"
-          style={{
-            aspectRatio: edit.aspect === "1:1" ? "1 / 1" : edit.aspect === "original" ? "auto" : "4 / 5",
-          }}
-          onPointerDown={onPreviewPointerDown}
-          onPointerMove={onPreviewPointerMove}
-          onPointerUp={onPreviewPointerUp}
-          onPointerCancel={onPreviewPointerUp}
+      <header className="album-editor__topbar">
+        <button
+          type="button"
+          className="album-editor__topbtn"
+          aria-label="Отмена"
+          disabled={busy}
+          onClick={onClose}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="album-editor__img"
-            src={sourceUrl}
-            alt=""
-            style={{
-              filter: PHOTO_EFFECT_CSS[edit.effect],
-              objectPosition: `${edit.panX * 100}% ${edit.panY * 100}%`,
-              transform: `scale(${edit.zoom})`,
-            }}
-          />
-          {edit.texts.map((t) => (
-            <span
-              key={t.id}
-              className="album-editor__overlay-text"
-              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, color: t.color, fontSize: `${t.fontSize * 0.22}px` }}
-            >
-              {t.text}
-            </span>
-          ))}
-          {edit.stickers.map((s) => {
-            const src = stickerImageById(s.stickerId)?.src;
-            if (!src) return null;
-            const size = 18 * s.scale;
-            return (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={s.id}
-                className="album-editor__overlay-sticker"
-                src={src}
-                alt=""
-                draggable={false}
-                style={{
-                  left: `${s.x * 100}%`,
-                  top: `${s.y * 100}%`,
-                  width: `${size}%`,
-                }}
-              />
-            );
-          })}
+          ×
+        </button>
+        <div className="album-editor__title">
+          <strong>Фото</strong>
+          <span>
+            {index + 1} из {total}
+          </span>
         </div>
+        <button
+          type="button"
+          className="album-editor__done"
+          disabled={busy}
+          onClick={() => void commit(onClose)}
+        >
+          {busy ? "…" : "Готово"}
+        </button>
+      </header>
 
+      <div className="album-editor__stage">
+        <AlbumCropViewport
+          ref={previewWrapRef}
+          sourceUrl={sourceUrl}
+          edit={edit}
+          panEnabled
+          onPanChange={(panX, panY) => setEdit((p) => ({ ...p, panX, panY }))}
+          onOverlayPointerDown={onPreviewPointerDown}
+          onOverlayPointerMove={onPreviewPointerMove}
+          onOverlayPointerUp={onPreviewPointerUp}
+        >
+          <AlbumEditorOverlays edit={edit} />
+        </AlbumCropViewport>
+      </div>
+
+      <div className="album-editor__dock">
         <div className="album-editor__tabs" role="tablist">
           {(
             [
@@ -339,29 +304,67 @@ export function AlbumPhotoEditor({
           {tab === "frame" ? (
             <>
               <div className="album-editor__chips">
-                {(["4:5", "1:1", "original"] as const).map((a) => (
+                {(
+                  [
+                    ["4:5", "4:5"],
+                    ["1:1", "1:1"],
+                    ["16:9", "16:9"],
+                    ["original", "Вся фото"],
+                  ] as const
+                ).map(([a, label]) => (
                   <button
                     key={a}
                     type="button"
                     className={edit.aspect === a ? "album-editor__chip is-active" : "album-editor__chip"}
-                    onClick={() => setEdit((p) => ({ ...p, aspect: a }))}
+                    onClick={() => setEdit((p) => ({ ...p, aspect: a, panX: 0.5, panY: 0.5 }))}
                   >
-                    {a === "original" ? "Как есть" : a}
+                    {label}
                   </button>
                 ))}
               </div>
               <label className="album-editor__range">
-                <span>Масштаб</span>
+                <span className="album-editor__range-head">
+                  <span>Масштаб</span>
+                  <strong>{zoomLabel}</strong>
+                </span>
                 <input
                   type="range"
                   min={1}
                   max={3}
-                  step={0.02}
+                  step={0.01}
                   value={edit.zoom}
                   onChange={(e) => setEdit((p) => ({ ...p, zoom: Number(e.target.value) }))}
                 />
               </label>
-              <p className="album-editor__hint">Потяните фото, чтобы сдвинуть кадрирование.</p>
+              <label className="album-editor__range">
+                <span className="album-editor__range-head">
+                  <span>Кадр: слева → справа</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.005}
+                  value={edit.panX}
+                  onChange={(e) => setEdit((p) => ({ ...p, panX: Number(e.target.value) }))}
+                />
+              </label>
+              <label className="album-editor__range">
+                <span className="album-editor__range-head">
+                  <span>Кадр: сверху → снизу</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.005}
+                  value={edit.panY}
+                  onChange={(e) => setEdit((p) => ({ ...p, panY: Number(e.target.value) }))}
+                />
+              </label>
+              <p className="album-editor__hint">
+                Потяните снимок в рамке — он едет за пальцем. Ползунки выбирают, какая часть фото в кадре.
+              </p>
             </>
           ) : null}
 
@@ -382,16 +385,24 @@ export function AlbumPhotoEditor({
 
           {tab === "text" ? (
             <div className="album-editor__text-tools">
-              <input
-                type="text"
-                maxLength={80}
-                placeholder="Текст на фото…"
-                value={textDraft}
-                onChange={(e) => setTextDraft(e.target.value)}
-              />
-              <input type="color" aria-label="Цвет" value={textColor} onChange={(e) => setTextColor(e.target.value)} />
+              <div className="album-editor__text-row">
+                <input
+                  type="text"
+                  maxLength={80}
+                  placeholder="Текст на фото…"
+                  value={textDraft}
+                  onChange={(e) => setTextDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addText();
+                    }
+                  }}
+                />
+                <input type="color" aria-label="Цвет" value={textColor} onChange={(e) => setTextColor(e.target.value)} />
+              </div>
               <button type="button" className="btn btn-secondary" onClick={addText}>
-                Добавить
+                Добавить на фото
               </button>
               {edit.texts.map((t) => (
                 <button
@@ -436,22 +447,27 @@ export function AlbumPhotoEditor({
         <footer className="album-editor__nav">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="album-editor__nav-btn"
             disabled={!onPrev || busy}
             onClick={() => void commit(onPrev)}
           >
-            ← Назад
+            ‹ Пред.
           </button>
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEdit(createPhotoEdit())}>
+          <button
+            type="button"
+            className="album-editor__nav-btn album-editor__nav-btn--muted"
+            disabled={busy}
+            onClick={() => setEdit(createPhotoEdit())}
+          >
             Сброс
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="album-editor__nav-btn"
             disabled={!onNext || busy}
             onClick={() => void commit(onNext)}
           >
-            Далее →
+            След. ›
           </button>
         </footer>
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALBUM_MAX_PHOTOS, buildAlbumFeed } from "@/lib/album-media";
-import { computeCropRect, createPhotoEdit } from "@/lib/photo-editor";
+import { computeCropRect, createPhotoEdit, cropPreviewLayout } from "@/lib/photo-editor";
 
 describe("album-media", () => {
   it("limits album batch size constant", () => {
@@ -56,6 +56,21 @@ describe("photo-editor state", () => {
 });
 
 describe("photo-editor crop", () => {
+  it("maps preview pixels to the same crop rect as export", () => {
+    const layout = cropPreviewLayout(1200, 1600, { aspect: "4:5", zoom: 1.4, panX: 0.5, panY: 0.5 }, 280, 350);
+    expect(layout.left).toBeLessThanOrEqual(0);
+    expect(layout.top).toBeLessThanOrEqual(0);
+    expect(layout.imgWidth).toBeGreaterThan(280);
+    expect(layout.imgHeight).toBeGreaterThan(350);
+  });
+
+  it("panX moves the crop window toward the right of the photo", () => {
+    const left = computeCropRect(1200, 800, { aspect: "1:1", zoom: 1, panX: 0, panY: 0.5 });
+    const right = computeCropRect(1200, 800, { aspect: "1:1", zoom: 1, panX: 1, panY: 0.5 });
+    expect(right.sx).toBeGreaterThan(left.sx);
+    expect(left.sw).toBeCloseTo(right.sw);
+  });
+
   it("keeps crop inside image bounds", () => {
     const r = computeCropRect(1200, 1600, {
       aspect: "4:5",

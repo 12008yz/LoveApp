@@ -21,7 +21,7 @@ export type PhotoStickerOverlay = {
 
 export type PhotoEditState = {
   effect: PhotoEffect;
-  aspect: "1:1" | "4:5" | "original";
+  aspect: "1:1" | "4:5" | "16:9" | "original";
   zoom: number;
   panX: number;
   panY: number;
@@ -69,6 +69,30 @@ export const PHOTO_EFFECT_CSS: Record<PhotoEffect, string> = {
   fade: "contrast(0.92) saturate(0.75) brightness(1.08)",
 };
 
+/** Map crop math to absolute px inside the on-screen crop viewport (WYSIWYG). */
+export function cropPreviewLayout(
+  imgW: number,
+  imgH: number,
+  state: Pick<PhotoEditState, "aspect" | "zoom" | "panX" | "panY">,
+  viewportW: number,
+  viewportH: number,
+) {
+  const crop = computeCropRect(imgW, imgH, state);
+  const scaleX = crop.sw > 0 ? viewportW / crop.sw : 1;
+  const scaleY = crop.sh > 0 && viewportH > 1 ? viewportH / crop.sh : scaleX;
+  const scale = Math.max(scaleX, scaleY);
+  return {
+    crop,
+    scale,
+    imgWidth: imgW * scale,
+    imgHeight: imgH * scale,
+    left: -crop.sx * scale,
+    top: -crop.sy * scale,
+    viewportW,
+    viewportH,
+  };
+}
+
 export function computeCropRect(
   imgW: number,
   imgH: number,
@@ -76,7 +100,13 @@ export function computeCropRect(
 ): { sx: number; sy: number; sw: number; sh: number } {
   const zoom = Math.min(3, Math.max(1, state.zoom));
   const target =
-    state.aspect === "1:1" ? 1 : state.aspect === "4:5" ? 4 / 5 : imgW / imgH;
+    state.aspect === "1:1"
+      ? 1
+      : state.aspect === "4:5"
+        ? 4 / 5
+        : state.aspect === "16:9"
+          ? 16 / 9
+          : imgW / imgH;
   const imgAspect = imgW / imgH;
 
   let sw: number;
