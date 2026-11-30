@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ListSkeleton, listEnterStyle } from "@/components/list-motion";
+import { usePresence } from "@/hooks/use-presence";
 
 type IdeaImage = {
   id: string;
@@ -22,6 +24,10 @@ export function IdeasClient() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [viewerSrc, setViewerSrc] = useState<string | null>(null);
+  const [viewerShown, setViewerShown] = useState<string | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
+  const viewerPresence = usePresence(Boolean(viewerSrc));
 
   async function load() {
     try {
@@ -49,6 +55,28 @@ export function IdeasClient() {
   useEffect(() => {
     void load();
   }, []);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (viewerSrc) setViewerShown(viewerSrc);
+  }, [viewerSrc]);
+
+  useEffect(() => {
+    if (!viewerSrc) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setViewerSrc(null);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [viewerSrc]);
 
   useEffect(() => {
     return () => {
@@ -145,8 +173,15 @@ export function IdeasClient() {
             <ul className="idea-images idea-images--preview" aria-label="Превью">
               {previews.map((src) => (
                 <li key={src}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" width={96} height={96} />
+                  <button
+                    type="button"
+                    className="idea-images__open"
+                    aria-label="Открыть фото"
+                    onClick={() => setViewerSrc(src)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" width={96} height={96} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -172,10 +207,15 @@ export function IdeasClient() {
                   <ul className="idea-images" aria-label="Иллюстрации к идее">
                     {item.images.map((img) => (
                       <li key={img.id}>
-                        <a href={img.filePath} target="_blank" rel="noopener noreferrer">
+                        <button
+                          type="button"
+                          className="idea-images__open"
+                          aria-label="Открыть фото"
+                          onClick={() => setViewerSrc(img.filePath)}
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.filePath} alt="" width={120} height={120} loading="lazy" />
-                        </a>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -189,6 +229,41 @@ export function IdeasClient() {
             ))
           : null}
       </div>
+
+      {portalReady && viewerShown
+        ? createPortal(
+            <div
+              className={viewerPresence.visible ? "album-viewer is-open" : "album-viewer"}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Просмотр фото"
+            >
+              <button
+                type="button"
+                className="album-viewer__backdrop"
+                aria-label="Закрыть"
+                onClick={() => setViewerSrc(null)}
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="album-viewer__img"
+                src={viewerShown}
+                alt="Иллюстрация к идее"
+                decoding="async"
+                fetchPriority="high"
+              />
+              <button
+                type="button"
+                className="album-viewer__close"
+                aria-label="Закрыть"
+                onClick={() => setViewerSrc(null)}
+              >
+                ×
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
