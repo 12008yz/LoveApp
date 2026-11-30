@@ -775,7 +775,7 @@ select {
   --chat-send-bg: #6e3d47;
   --chat-field-bg: rgba(0, 0, 0, 0.26);
   --chat-block-blur: 22px;
-  --chat-wall-blur: 8px;
+  --chat-wall-blur: 5px;
   --chat-bubble-mine: rgba(38, 38, 40, 0.94);
   --chat-bubble-theirs: rgba(61, 43, 51, 0.96);
   --chat-bubble-theirs-text: #d1bfc6;
@@ -796,14 +796,14 @@ select {
   inset: -28px;
   z-index: 0;
   background-color: #101014;
-  background-image: image-set(url("/art/wallpaper-chat-mist.jpg?v=2") type("image/jpeg"));
+  background-image: image-set(url("/art/wallpaper-chat-mist.jpg?v=4") type("image/jpeg"));
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center bottom;
   pointer-events: none;
   transform: scale(1.1);
   transform-origin: center bottom;
-  filter: blur(var(--chat-wall-blur)) brightness(0.82) saturate(1.06) contrast(1.03);
+  filter: blur(var(--chat-wall-blur)) brightness(0.94) saturate(1.1) contrast(1.02);
 }
 
 .chat-page::after {
